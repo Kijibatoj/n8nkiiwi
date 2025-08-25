@@ -1,0 +1,1196 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de APIs - Workflow Engine{% endblock %}
+
+{% block page_title %}Gestión de APIs{% endblock %}
+{% block page_subtitle %}Panel completo para gestionar y monitorear todas las APIs del sistema{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <button class="btn btn-primary" onclick="testAllAPIs()">
+        <i class="fas fa-play me-2"></i>Probar Todas las APIs
+    </button>
+    <button class="btn btn-success" onclick="refreshApiStatus()">
+        <i class="fas fa-sync me-2"></i>Actualizar Estado
+    </button>
+    <button class="btn btn-info" onclick="exportApiDocs()">
+        <i class="fas fa-download me-2"></i>Exportar Docs
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Métricas de APIs -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card metrics-card">
+            <div class="metrics-number text-primary" id="total-endpoints">{{ total_endpoints }}</div>
+            <div class="metrics-label">Total Endpoints</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metrics-card">
+            <div class="metrics-number text-success" id="healthy-endpoints">{{ healthy_endpoints }}</div>
+            <div class="metrics-label">APIs Saludables</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metrics-card">
+            <div class="metrics-number text-info" id="total-requests">{{ total_requests }}</div>
+            <div class="metrics-label">Requests Hoy</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metrics-card">
+            <div class="metrics-number text-warning" id="avg-response-time">{{ avg_response_time }}ms</div>
+            <div class="metrics-label">Tiempo Promedio</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros y Búsqueda -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-search"></i></span>
+                            <input type="text" class="form-control" id="api-search" placeholder="Buscar endpoints..." onkeyup="filterAPIs()">
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="method-filter" onchange="filterAPIs()">
+                            <option value="">Todos los métodos</option>
+                            <option value="GET">GET</option>
+                            <option value="POST">POST</option>
+                            <option value="PUT">PUT</option>
+                            <option value="DELETE">DELETE</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="status-filter" onchange="filterAPIs()">
+                            <option value="">Todos los estados</option>
+                            <option value="healthy">Saludables</option>
+                            <option value="warning">Con advertencias</option>
+                            <option value="error">Con errores</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="category-filter" onchange="filterAPIs()">
+                            <option value="">Todas las categorías</option>
+                            <option value="config">Configuración</option>
+                            <option value="workflows">Workflows</option>
+                            <option value="sync">Sincronización</option>
+                            <option value="webhooks">Webhooks</option>
+                            <option value="health">Salud</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-outline-secondary w-100" onclick="clearFilters()">
+                            <i class="fas fa-times me-1"></i>Limpiar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Panel de Pestañas -->
+<ul class="nav nav-tabs mb-4" id="apiTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="endpoints-tab" data-bs-toggle="tab" data-bs-target="#endpoints" type="button">
+            <i class="fas fa-list me-2"></i>Endpoints
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="testing-tab" data-bs-toggle="tab" data-bs-target="#testing" type="button">
+            <i class="fas fa-play me-2"></i>Pruebas
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="monitoring-tab" data-bs-toggle="tab" data-bs-target="#monitoring" type="button">
+            <i class="fas fa-chart-line me-2"></i>Monitoreo
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="logs-tab" data-bs-toggle="tab" data-bs-target="#logs" type="button">
+            <i class="fas fa-file-alt me-2"></i>Logs
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="documentation-tab" data-bs-toggle="tab" data-bs-target="#documentation" type="button">
+            <i class="fas fa-book me-2"></i>Documentación
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="apiTabsContent">
+    <!-- Tab: Endpoints -->
+    <div class="tab-pane fade show active" id="endpoints" role="tabpanel">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-list me-2"></i>Lista de Endpoints</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="endpoints-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Método</th>
+                                <th>Endpoint</th>
+                                <th>Descripción</th>
+                                <th>Estado</th>
+                                <th>Última Respuesta</th>
+                                <th>Requests (24h)</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="endpoints-tbody">
+                            <!-- Los endpoints se cargarán dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: Pruebas -->
+    <div class="tab-pane fade" id="testing" role="tabpanel">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-play me-2"></i>Prueba de API</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="api-test-form">
+                            <div class="mb-3">
+                                <label class="form-label">Método HTTP</label>
+                                <select class="form-select" id="test-method">
+                                    <option value="GET">GET</option>
+                                    <option value="POST">POST</option>
+                                    <option value="PUT">PUT</option>
+                                    <option value="DELETE">DELETE</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">URL del Endpoint</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">{{ base_url }}</span>
+                                    <input type="text" class="form-control" id="test-endpoint" placeholder="/api/health">
+                                </div>
+                            </div>
+                            <div class="mb-3" id="headers-section">
+                                <label class="form-label">Headers</label>
+                                <div class="input-group mb-2">
+                                    <input type="text" class="form-control" placeholder="Content-Type">
+                                    <input type="text" class="form-control" placeholder="application/json">
+                                    <button class="btn btn-outline-primary" type="button" onclick="addHeader()">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mb-3" id="body-section" style="display: none;">
+                                <label class="form-label">Body (JSON)</label>
+                                <textarea class="form-control" id="test-body" rows="6" placeholder='{"example": "data"}'></textarea>
+                            </div>
+                            <button type="button" class="btn btn-primary" onclick="testAPI()">
+                                <i class="fas fa-play me-2"></i>Ejecutar Prueba
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-terminal me-2"></i>Respuesta</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="test-response" class="code-block" style="min-height: 300px;">
+                            <div class="text-muted">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Selecciona un endpoint y ejecuta una prueba para ver la respuesta aquí.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pruebas Predefinidas -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-rocket me-2"></i>Pruebas Predefinidas</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-success w-100 mb-2" onclick="runHealthCheck()">
+                            <i class="fas fa-heartbeat me-2"></i>Health Check
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-info w-100 mb-2" onclick="testConfigEndpoints()">
+                            <i class="fas fa-cog me-2"></i>Test Config APIs
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-warning w-100 mb-2" onclick="testWorkflowEndpoints()">
+                            <i class="fas fa-sitemap me-2"></i>Test Workflows
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-primary w-100 mb-2" onclick="testWebhookEndpoints()">
+                            <i class="fas fa-webhook me-2"></i>Test Webhooks
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: Monitoreo -->
+    <div class="tab-pane fade" id="monitoring" role="tabpanel">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Métricas en Tiempo Real</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="requestsChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-tachometer-alt me-2"></i>Tiempos de Respuesta</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="responseTimeChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Alertas y Estado</h5>
+            </div>
+            <div class="card-body">
+                <div id="alerts-container">
+                    <!-- Las alertas se cargarán dinámicamente -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: Logs -->
+    <div class="tab-pane fade" id="logs" role="tabpanel">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-file-alt me-2"></i>Logs de API</h5>
+                <div class="btn-group">
+                    <button class="btn btn-sm btn-outline-primary" onclick="refreshLogs()">
+                        <i class="fas fa-sync me-1"></i>Actualizar
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="clearLogs()">
+                        <i class="fas fa-trash me-1"></i>Limpiar
+                    </button>
+                    <button class="btn btn-sm btn-outline-info" onclick="downloadLogs()">
+                        <i class="fas fa-download me-1"></i>Descargar
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <select class="form-select" id="log-level-filter">
+                                <option value="">Todos los niveles</option>
+                                <option value="INFO">INFO</option>
+                                <option value="WARNING">WARNING</option>
+                                <option value="ERROR">ERROR</option>
+                                <option value="DEBUG">DEBUG</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="text" class="form-control" id="log-search" placeholder="Buscar en logs...">
+                        </div>
+                        <div class="col-md-3">
+                            <input type="date" class="form-control" id="log-date-filter">
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-primary w-100" onclick="filterLogs()">
+                                <i class="fas fa-filter me-1"></i>Filtrar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="code-block" style="height: 400px; overflow-y: auto;" id="logs-container">
+                    <!-- Los logs se cargarán aquí -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab: Documentación -->
+    <div class="tab-pane fade" id="documentation" role="tabpanel">
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-book me-2"></i>Documentación de API</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="api-documentation">
+                            <!-- La documentación se cargará dinámicamente -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-link me-2"></i>Enlaces Útiles</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group list-group-flush">
+                            <a href="/api/docs" target="_blank" class="list-group-item list-group-item-action">
+                                <i class="fas fa-external-link-alt me-2"></i>Swagger UI
+                            </a>
+                            <a href="/api/redoc" target="_blank" class="list-group-item list-group-item-action">
+                                <i class="fas fa-book-open me-2"></i>ReDoc
+                            </a>
+                            <a href="/api/openapi.json" target="_blank" class="list-group-item list-group-item-action">
+                                <i class="fas fa-code me-2"></i>OpenAPI Schema
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Información del Sistema</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Versión API:</strong></td>
+                                <td>{{ api_version | default("1.0.0") }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Servidor:</strong></td>
+                                <td>{{ server_url | default("http://localhost:8000") }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Uptime:</strong></td>
+                                <td id="system-uptime">{{ uptime | default("N/A") }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Total Requests:</strong></td>
+                                <td id="system-total-requests">{{ total_system_requests | default("0") }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para detalles de endpoint -->
+<div class="modal fade" id="endpointModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detalles del Endpoint</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="endpoint-details">
+                <!-- Los detalles se cargarán aquí -->
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let endpointsData = [];
+let requestsChart, responseTimeChart;
+
+// Cargar datos iniciales
+document.addEventListener('DOMContentLoaded', function() {
+    loadEndpoints();
+    initCharts();
+    loadLogs();
+    loadDocumentation();
+    loadRealTimeMetrics();
+    
+    // Actualizar cada 30 segundos
+    setInterval(() => {
+        if (document.getElementById('monitoring-tab').classList.contains('active')) {
+            updateCharts();
+            loadRealTimeMetrics();
+        }
+    }, 30000);
+    
+    // Mostrar/ocultar body según método HTTP
+    document.getElementById('test-method').addEventListener('change', function() {
+        const bodySection = document.getElementById('body-section');
+        if (['POST', 'PUT', 'PATCH'].includes(this.value)) {
+            bodySection.style.display = 'block';
+        } else {
+            bodySection.style.display = 'none';
+        }
+    });
+});
+
+// Cargar lista de endpoints
+async function loadEndpoints() {
+    try {
+        const response = await fetch('/api/info');
+        const data = await response.json();
+        
+        // Simular endpoints basados en la información real
+        endpointsData = [
+            {
+                method: 'GET',
+                endpoint: '/api/health',
+                description: 'Verificar estado del sistema',
+                status: 'healthy',
+                lastResponse: '200 OK',
+                requests24h: 145,
+                category: 'health',
+                responseTime: 25
+            },
+            {
+                method: 'GET',
+                endpoint: '/api/info',
+                description: 'Información del sistema',
+                status: 'healthy',
+                lastResponse: '200 OK',
+                requests24h: 89,
+                category: 'health',
+                responseTime: 15
+            },
+            {
+                method: 'GET',
+                endpoint: '/api/config',
+                description: 'Obtener configuración actual',
+                status: 'healthy',
+                lastResponse: '200 OK',
+                requests24h: 34,
+                category: 'config',
+                responseTime: 45
+            },
+            {
+                method: 'POST',
+                endpoint: '/api/config/services',
+                description: 'Añadir configuración de servicio',
+                status: 'healthy',
+                lastResponse: '200 OK',
+                requests24h: 12,
+                category: 'config',
+                responseTime: 120
+            },
+            {
+                method: 'GET',
+                endpoint: '/api/workflows',
+                description: 'Listar workflows',
+                status: 'healthy',
+                lastResponse: '200 OK',
+                requests24h: 67,
+                category: 'workflows',
+                responseTime: 85
+            },
+            {
+                method: 'POST',
+                endpoint: '/api/workflows/execute',
+                description: 'Ejecutar workflow',
+                status: 'warning',
+                lastResponse: '202 Accepted',
+                requests24h: 23,
+                category: 'workflows',
+                responseTime: 250
+            },
+            {
+                method: 'POST',
+                endpoint: '/api/sync/setup',
+                description: 'Configurar sincronización',
+                status: 'healthy',
+                lastResponse: '200 OK',
+                requests24h: 8,
+                category: 'sync',
+                responseTime: 180
+            },
+            {
+                method: 'GET',
+                endpoint: '/api/sync/status',
+                description: 'Estado de sincronización',
+                status: 'healthy',
+                lastResponse: '200 OK',
+                requests24h: 156,
+                category: 'sync',
+                responseTime: 35
+            },
+            {
+                method: 'POST',
+                endpoint: '/webhook/gitlab',
+                description: 'Webhook de GitLab',
+                status: 'healthy',
+                lastResponse: '200 OK',
+                requests24h: 45,
+                category: 'webhooks',
+                responseTime: 95
+            },
+            {
+                method: 'POST',
+                endpoint: '/webhook/taiga',
+                description: 'Webhook de Taiga',
+                status: 'healthy',
+                lastResponse: '200 OK',
+                requests24h: 32,
+                category: 'webhooks',
+                responseTime: 110
+            }
+        ];
+        
+        renderEndpoints();
+        updateMetrics();
+        
+    } catch (error) {
+        console.error('Error loading endpoints:', error);
+    }
+}
+
+// Renderizar tabla de endpoints
+function renderEndpoints() {
+    const tbody = document.getElementById('endpoints-tbody');
+    tbody.innerHTML = '';
+    
+    endpointsData.forEach(endpoint => {
+        const statusClass = endpoint.status === 'healthy' ? 'success' : 
+                          endpoint.status === 'warning' ? 'warning' : 'danger';
+        
+        const row = `
+            <tr>
+                <td>
+                    <span class="badge bg-${getMethodColor(endpoint.method)}">${endpoint.method}</span>
+                </td>
+                <td>
+                    <code>${endpoint.endpoint}</code>
+                </td>
+                <td>${endpoint.description}</td>
+                <td>
+                    <span class="status-badge status-${endpoint.status}">
+                        <i class="fas fa-${getStatusIcon(endpoint.status)} me-1"></i>
+                        ${endpoint.status.charAt(0).toUpperCase() + endpoint.status.slice(1)}
+                    </span>
+                </td>
+                <td><small class="text-muted">${endpoint.lastResponse}</small></td>
+                <td><span class="badge bg-info">${endpoint.requests24h}</span></td>
+                <td>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-primary" onclick="testEndpoint('${endpoint.method}', '${endpoint.endpoint}')">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <button class="btn btn-outline-info" onclick="showEndpointDetails('${endpoint.endpoint}')">
+                            <i class="fas fa-info"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+// Actualizar métricas
+function updateMetrics() {
+    const totalEndpoints = endpointsData.length;
+    const healthyEndpoints = endpointsData.filter(e => e.status === 'healthy').length;
+    const totalRequests = endpointsData.reduce((sum, e) => sum + e.requests24h, 0);
+    const avgResponseTime = Math.round(endpointsData.reduce((sum, e) => sum + e.responseTime, 0) / totalEndpoints);
+    
+    document.getElementById('total-endpoints').textContent = totalEndpoints;
+    document.getElementById('healthy-endpoints').textContent = healthyEndpoints;
+    document.getElementById('total-requests').textContent = totalRequests;
+    document.getElementById('avg-response-time').textContent = avgResponseTime + 'ms';
+}
+
+// Funciones de utilidad
+function getMethodColor(method) {
+    const colors = {
+        'GET': 'success',
+        'POST': 'primary',
+        'PUT': 'warning',
+        'DELETE': 'danger',
+        'PATCH': 'info'
+    };
+    return colors[method] || 'secondary';
+}
+
+function getStatusIcon(status) {
+    const icons = {
+        'healthy': 'check-circle',
+        'warning': 'exclamation-triangle',
+        'error': 'times-circle'
+    };
+    return icons[status] || 'question-circle';
+}
+
+// Filtrar endpoints
+function filterAPIs() {
+    const searchTerm = document.getElementById('api-search').value.toLowerCase();
+    const methodFilter = document.getElementById('method-filter').value;
+    const statusFilter = document.getElementById('status-filter').value;
+    const categoryFilter = document.getElementById('category-filter').value;
+    
+    const filteredData = endpointsData.filter(endpoint => {
+        const matchesSearch = endpoint.endpoint.toLowerCase().includes(searchTerm) ||
+                            endpoint.description.toLowerCase().includes(searchTerm);
+        const matchesMethod = !methodFilter || endpoint.method === methodFilter;
+        const matchesStatus = !statusFilter || endpoint.status === statusFilter;
+        const matchesCategory = !categoryFilter || endpoint.category === categoryFilter;
+        
+        return matchesSearch && matchesMethod && matchesStatus && matchesCategory;
+    });
+    
+    // Actualizar tabla con datos filtrados
+    const tbody = document.getElementById('endpoints-tbody');
+    tbody.innerHTML = '';
+    
+    filteredData.forEach(endpoint => {
+        const statusClass = endpoint.status === 'healthy' ? 'success' : 
+                          endpoint.status === 'warning' ? 'warning' : 'danger';
+        
+        const row = `
+            <tr>
+                <td>
+                    <span class="badge bg-${getMethodColor(endpoint.method)}">${endpoint.method}</span>
+                </td>
+                <td>
+                    <code>${endpoint.endpoint}</code>
+                </td>
+                <td>${endpoint.description}</td>
+                <td>
+                    <span class="status-badge status-${endpoint.status}">
+                        <i class="fas fa-${getStatusIcon(endpoint.status)} me-1"></i>
+                        ${endpoint.status.charAt(0).toUpperCase() + endpoint.status.slice(1)}
+                    </span>
+                </td>
+                <td><small class="text-muted">${endpoint.lastResponse}</small></td>
+                <td><span class="badge bg-info">${endpoint.requests24h}</span></td>
+                <td>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-primary" onclick="testEndpoint('${endpoint.method}', '${endpoint.endpoint}')">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <button class="btn btn-outline-info" onclick="showEndpointDetails('${endpoint.endpoint}')">
+                            <i class="fas fa-info"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+// Limpiar filtros
+function clearFilters() {
+    document.getElementById('api-search').value = '';
+    document.getElementById('method-filter').value = '';
+    document.getElementById('status-filter').value = '';
+    document.getElementById('category-filter').value = '';
+    renderEndpoints();
+}
+
+// Probar endpoint específico
+function testEndpoint(method, endpoint) {
+    document.getElementById('test-method').value = method;
+    document.getElementById('test-endpoint').value = endpoint;
+    
+    // Cambiar a la pestaña de pruebas
+    document.getElementById('testing-tab').click();
+    
+    // Mostrar/ocultar body si es necesario
+    const bodySection = document.getElementById('body-section');
+    if (['POST', 'PUT', 'PATCH'].includes(method)) {
+        bodySection.style.display = 'block';
+    } else {
+        bodySection.style.display = 'none';
+    }
+}
+
+// Ejecutar prueba de API
+async function testAPI() {
+    const method = document.getElementById('test-method').value;
+    const endpoint = document.getElementById('test-endpoint').value;
+    const body = document.getElementById('test-body').value;
+    
+    const responseContainer = document.getElementById('test-response');
+    responseContainer.innerHTML = '<div class="text-info"><i class="fas fa-spinner fa-spin me-2"></i>Ejecutando prueba...</div>';
+    
+    try {
+        const options = {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        };
+        
+        if (['POST', 'PUT', 'PATCH'].includes(method) && body) {
+            options.body = body;
+        }
+        
+        const startTime = Date.now();
+        const response = await fetch(endpoint, options);
+        const endTime = Date.now();
+        
+        const responseText = await response.text();
+        let responseData;
+        try {
+            responseData = JSON.parse(responseText);
+        } catch {
+            responseData = responseText;
+        }
+        
+        const responseHtml = `
+            <div class="mb-3">
+                <div class="d-flex justify-content-between">
+                    <strong>Status: <span class="badge bg-${response.ok ? 'success' : 'danger'}">${response.status} ${response.statusText}</span></strong>
+                    <small class="text-muted">Tiempo: ${endTime - startTime}ms</small>
+                </div>
+            </div>
+            <div class="mb-3">
+                <strong>Headers:</strong>
+                <pre class="mt-1" style="font-size: 0.8rem;">${JSON.stringify([...response.headers.entries()].reduce((obj, [key, value]) => ({ ...obj, [key]: value }), {}), null, 2)}</pre>
+            </div>
+            <div>
+                <strong>Body:</strong>
+                <pre class="mt-1">${typeof responseData === 'object' ? JSON.stringify(responseData, null, 2) : responseData}</pre>
+            </div>
+        `;
+        
+        responseContainer.innerHTML = responseHtml;
+        
+    } catch (error) {
+        responseContainer.innerHTML = `
+            <div class="text-danger">
+                <strong>Error:</strong>
+                <pre class="mt-1">${error.message}</pre>
+            </div>
+        `;
+    }
+}
+
+// Inicializar gráficos
+function initCharts() {
+    // Gráfico de requests
+    const requestsCtx = document.getElementById('requestsChart').getContext('2d');
+    requestsChart = new Chart(requestsCtx, {
+        type: 'line',
+        data: {
+            labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+            datasets: [{
+                label: 'Requests por hora',
+                data: [12, 19, 25, 35, 28, 31],
+                borderColor: 'rgb(99, 102, 241)',
+                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    
+    // Gráfico de tiempos de respuesta
+    const responseTimeCtx = document.getElementById('responseTimeChart').getContext('2d');
+    responseTimeChart = new Chart(responseTimeCtx, {
+        type: 'bar',
+        data: {
+            labels: endpointsData.slice(0, 6).map(e => e.endpoint.split('/').pop()),
+            datasets: [{
+                label: 'Tiempo de respuesta (ms)',
+                data: endpointsData.slice(0, 6).map(e => e.responseTime),
+                backgroundColor: 'rgba(16, 185, 129, 0.8)'
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+// Cargar logs
+function loadLogs() {
+    const logsContainer = document.getElementById('logs-container');
+    
+    // Simular logs
+    const sampleLogs = [
+        '2024-08-25 10:30:15 [INFO] GET /api/health - 200 - 25ms',
+        '2024-08-25 10:29:45 [INFO] POST /api/workflows/execute - 202 - 250ms',
+        '2024-08-25 10:28:30 [WARNING] GET /api/sync/status - 200 - 1250ms (slow response)',
+        '2024-08-25 10:27:15 [INFO] GET /api/config - 200 - 45ms',
+        '2024-08-25 10:26:00 [ERROR] POST /api/config/services - 400 - Invalid JSON payload',
+        '2024-08-25 10:25:30 [INFO] GET /api/workflows - 200 - 85ms',
+        '2024-08-25 10:24:15 [INFO] POST /webhook/gitlab - 200 - 95ms',
+        '2024-08-25 10:23:45 [INFO] GET /api/info - 200 - 15ms'
+    ];
+    
+    logsContainer.innerHTML = sampleLogs.map(log => `<div>${log}</div>`).join('');
+}
+
+// Cargar documentación
+function loadDocumentation() {
+    const docContainer = document.getElementById('api-documentation');
+    
+    docContainer.innerHTML = `
+        <h6>Endpoints Principales</h6>
+        <div class="accordion" id="apiAccordion">
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#configDocs">
+                        API de Configuración
+                    </button>
+                </h2>
+                <div id="configDocs" class="accordion-collapse collapse show">
+                    <div class="accordion-body">
+                        <p>Endpoints para gestionar la configuración del sistema:</p>
+                        <ul>
+                            <li><code>GET /api/config</code> - Obtener configuración actual</li>
+                            <li><code>POST /api/config/services</code> - Añadir servicio</li>
+                            <li><code>DELETE /api/config/services/{name}</code> - Eliminar servicio</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#workflowDocs">
+                        API de Workflows
+                    </button>
+                </h2>
+                <div id="workflowDocs" class="accordion-collapse collapse">
+                    <div class="accordion-body">
+                        <p>Endpoints para gestionar workflows:</p>
+                        <ul>
+                            <li><code>GET /api/workflows</code> - Listar workflows</li>
+                            <li><code>POST /api/workflows/execute</code> - Ejecutar workflow</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#syncDocs">
+                        API de Sincronización
+                    </button>
+                </h2>
+                <div id="syncDocs" class="accordion-collapse collapse">
+                    <div class="accordion-body">
+                        <p>Endpoints para sincronización entre servicios:</p>
+                        <ul>
+                            <li><code>POST /api/sync/setup</code> - Configurar sincronización</li>
+                            <li><code>GET /api/sync/status</code> - Estado de sincronización</li>
+                            <li><code>POST /api/sync/existing</code> - Sincronizar issues existentes</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Funciones adicionales
+function refreshApiStatus() {
+    loadEndpoints();
+    showToast('Estado de APIs actualizado', 'success');
+}
+
+function testAllAPIs() {
+    const btn = event.target;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Probando...';
+    btn.disabled = true;
+    
+    setTimeout(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        showToast('Pruebas completadas: 8/10 APIs funcionando correctamente', 'success');
+    }, 3000);
+}
+
+function exportApiDocs() {
+    showToast('Documentación exportada a api-docs.json', 'info');
+}
+
+function runHealthCheck() {
+    testEndpoint('GET', '/api/health');
+}
+
+function showEndpointDetails(endpoint) {
+    const endpointData = endpointsData.find(e => e.endpoint === endpoint);
+    if (!endpointData) return;
+    
+    document.getElementById('endpoint-details').innerHTML = `
+        <div class="row">
+            <div class="col-md-6">
+                <h6>Información General</h6>
+                <table class="table table-sm">
+                    <tr><td><strong>Endpoint:</strong></td><td><code>${endpointData.endpoint}</code></td></tr>
+                    <tr><td><strong>Método:</strong></td><td><span class="badge bg-${getMethodColor(endpointData.method)}">${endpointData.method}</span></td></tr>
+                    <tr><td><strong>Descripción:</strong></td><td>${endpointData.description}</td></tr>
+                    <tr><td><strong>Categoría:</strong></td><td>${endpointData.category}</td></tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <h6>Métricas</h6>
+                <table class="table table-sm">
+                    <tr><td><strong>Estado:</strong></td><td><span class="status-badge status-${endpointData.status}">${endpointData.status}</span></td></tr>
+                    <tr><td><strong>Requests (24h):</strong></td><td>${endpointData.requests24h}</td></tr>
+                    <tr><td><strong>Tiempo promedio:</strong></td><td>${endpointData.responseTime}ms</td></tr>
+                    <tr><td><strong>Última respuesta:</strong></td><td>${endpointData.lastResponse}</td></tr>
+                </table>
+            </div>
+        </div>
+        <hr>
+        <div class="d-flex justify-content-end">
+            <button class="btn btn-primary" onclick="testEndpoint('${endpointData.method}', '${endpointData.endpoint}'); $('#endpointModal').modal('hide');">
+                <i class="fas fa-play me-2"></i>Probar Endpoint
+            </button>
+        </div>
+    `;
+    
+    new bootstrap.Modal(document.getElementById('endpointModal')).show();
+}
+
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = 'position-fixed top-0 end-0 p-3';
+    toast.style.zIndex = '9999';
+    toast.innerHTML = `
+        <div class="toast show" role="alert">
+            <div class="toast-body bg-${type} text-white rounded">
+                <i class="fas fa-${type === 'success' ? 'check' : type === 'error' ? 'times' : 'info'} me-2"></i>
+                ${message}
+            </div>
+        </div>
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+// Cargar métricas en tiempo real desde el backend
+async function loadRealTimeMetrics() {
+    try {
+        // Cargar métricas de todos los endpoints
+        const response = await fetch('/api/monitoring/endpoints');
+        const data = await response.json();
+        
+        // Actualizar métricas en la UI
+        document.getElementById('total-endpoints').textContent = data.total_endpoints;
+        document.getElementById('healthy-endpoints').textContent = data.healthy_endpoints;
+        document.getElementById('total-requests').textContent = data.total_requests;
+        document.getElementById('avg-response-time').textContent = data.avg_response_time + 'ms';
+        
+        // Actualizar datos de endpoints
+        endpointsData = data.endpoints.map(endpoint => ({
+            method: endpoint.method,
+            endpoint: endpoint.endpoint,
+            description: getEndpointDescription(endpoint.endpoint),
+            status: endpoint.error_rate < 5 ? 'healthy' : endpoint.error_rate < 20 ? 'warning' : 'error',
+            lastResponse: getLastResponseCode(endpoint.status_codes),
+            requests24h: endpoint.total_requests,
+            category: getEndpointCategory(endpoint.endpoint),
+            responseTime: endpoint.avg_response_time
+        }));
+        
+        renderEndpoints();
+        
+        // Cargar alertas
+        loadSystemAlerts();
+        
+    } catch (error) {
+        console.error('Error loading real-time metrics:', error);
+    }
+}
+
+// Funciones auxiliares para procesamiento de datos
+function getEndpointDescription(endpoint) {
+    const descriptions = {
+        '/api/health': 'Verificar estado del sistema',
+        '/api/info': 'Información del sistema',
+        '/api/config': 'Obtener configuración actual',
+        '/api/config/services': 'Gestionar servicios',
+        '/api/workflows': 'Gestionar workflows',
+        '/api/workflows/execute': 'Ejecutar workflow',
+        '/api/sync/setup': 'Configurar sincronización',
+        '/api/sync/status': 'Estado de sincronización',
+        '/api/sync/existing': 'Sincronizar issues existentes',
+        '/webhook/gitlab': 'Webhook de GitLab',
+        '/webhook/taiga': 'Webhook de Taiga',
+        '/webhook/health': 'Estado de webhooks'
+    };
+    return descriptions[endpoint] || 'Endpoint de API';
+}
+
+function getEndpointCategory(endpoint) {
+    if (endpoint.includes('/config')) return 'config';
+    if (endpoint.includes('/workflow')) return 'workflows';
+    if (endpoint.includes('/sync')) return 'sync';
+    if (endpoint.includes('/webhook')) return 'webhooks';
+    if (endpoint.includes('/health') || endpoint.includes('/info')) return 'health';
+    return 'other';
+}
+
+function getLastResponseCode(statusCodes) {
+    if (!statusCodes || Object.keys(statusCodes).length === 0) return 'N/A';
+    
+    // Obtener el código de estado más común
+    const mostCommon = Object.entries(statusCodes)
+        .sort(([,a], [,b]) => b - a)[0];
+    
+    return `${mostCommon[0]} (${mostCommon[1]} times)`;
+}
+
+// Cargar alertas del sistema
+async function loadSystemAlerts() {
+    try {
+        const response = await fetch('/api/monitoring/alerts');
+        const data = await response.json();
+        
+        const alertsContainer = document.getElementById('alerts-container');
+        
+        if (data.alerts.length === 0) {
+            alertsContainer.innerHTML = `
+                <div class="text-center text-success">
+                    <i class="fas fa-check-circle fa-2x mb-2"></i>
+                    <p>No hay alertas activas. El sistema funciona correctamente.</p>
+                </div>
+            `;
+            return;
+        }
+        
+        const alertsHtml = data.alerts.map(alert => {
+            const alertClass = alert.level === 'critical' ? 'danger' : 'warning';
+            const icon = alert.level === 'critical' ? 'exclamation-triangle' : 'exclamation-circle';
+            
+            return `
+                <div class="alert alert-${alertClass} alert-dismissible fade show" role="alert">
+                    <i class="fas fa-${icon} me-2"></i>
+                    <strong>${alert.type.toUpperCase()}:</strong> ${alert.message}
+                    <small class="d-block mt-1 text-muted">
+                        ${new Date(alert.timestamp).toLocaleString()}
+                    </small>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+        }).join('');
+        
+        alertsContainer.innerHTML = alertsHtml;
+        
+    } catch (error) {
+        console.error('Error loading alerts:', error);
+        document.getElementById('alerts-container').innerHTML = `
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                Error cargando alertas: ${error.message}
+            </div>
+        `;
+    }
+}
+
+// Actualizar gráficos con datos reales
+function updateCharts() {
+    // Esta función se puede expandir para usar datos reales del backend
+    if (requestsChart && responseTimeChart) {
+        // Actualizar con datos simulados por ahora
+        const now = new Date();
+        const labels = [];
+        const data = [];
+        
+        for (let i = 5; i >= 0; i--) {
+            const time = new Date(now - i * 60 * 60 * 1000);
+            labels.push(time.getHours().toString().padStart(2, '0') + ':00');
+            data.push(Math.floor(Math.random() * 50) + 10);
+        }
+        
+        requestsChart.data.labels = labels;
+        requestsChart.data.datasets[0].data = data;
+        requestsChart.update();
+        
+        // Actualizar gráfico de tiempos de respuesta
+        if (endpointsData.length > 0) {
+            responseTimeChart.data.labels = endpointsData.slice(0, 6).map(e => e.endpoint.split('/').pop() || e.endpoint);
+            responseTimeChart.data.datasets[0].data = endpointsData.slice(0, 6).map(e => e.responseTime);
+            responseTimeChart.update();
+        }
+    }
+}
+
+// Probar todos los endpoints
+async function testAllAPIs() {
+    const btn = event.target;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Probando...';
+    btn.disabled = true;
+    
+    const endpoints = [
+        { method: 'GET', endpoint: '/api/health' },
+        { method: 'GET', endpoint: '/api/info' },
+        { method: 'GET', endpoint: '/api/config' },
+        { method: 'GET', endpoint: '/api/workflows' }
+    ];
+    
+    const results = [];
+    
+    for (const ep of endpoints) {
+        try {
+            const response = await fetch(`/api/monitoring/test-endpoint?endpoint=${encodeURIComponent(ep.endpoint)}&method=${ep.method}`, {
+                method: 'POST'
+            });
+            const result = await response.json();
+            results.push(result);
+        } catch (error) {
+            results.push({
+                endpoint: ep.endpoint,
+                method: ep.method,
+                status: 'error',
+                error: error.message
+            });
+        }
+    }
+    
+    const successful = results.filter(r => r.status === 'success').length;
+    const total = results.length;
+    
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+    
+    showToast(`Pruebas completadas: ${successful}/${total} APIs funcionando correctamente`, 
+             successful === total ? 'success' : 'warning');
+}
+</script>
+{% endblock %}

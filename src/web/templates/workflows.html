@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+
+{% block title %}Workflows - Kiwi{% endblock %}
+
+{% block page_title %}Workflows{% endblock %}
+{% block page_subtitle %}Gestiona y crea flujos de trabajo automáticos{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <a href="/editor" class="btn btn-primary">
+        <i class="fas fa-plus me-2"></i>Crear Workflow
+    </a>
+    <button class="btn btn-success" onclick="importWorkflow()">
+        <i class="fas fa-upload me-2"></i>Importar
+    </button>
+    <button class="btn btn-info" onclick="exportAllWorkflows()">
+        <i class="fas fa-download me-2"></i>Exportar Todos
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Filtros y búsqueda -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="input-group">
+            <span class="input-group-text"><i class="fas fa-search"></i></span>
+            <input type="text" class="form-control" id="workflow-search" placeholder="Buscar workflows..." onkeyup="filterWorkflows()">
+        </div>
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" id="status-filter" onchange="filterWorkflows()">
+            <option value="">Todos los estados</option>
+            <option value="active">Activos</option>
+            <option value="inactive">Inactivos</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select class="form-select" id="type-filter" onchange="filterWorkflows()">
+            <option value="">Todos los tipos</option>
+            <option value="sync">Sincronización</option>
+            <option value="automation">Automatización</option>
+            <option value="integration">Integración</option>
+        </select>
+    </div>
+</div>
+
+<!-- Lista de workflows -->
+<div class="row" id="workflows-grid">
+    {% if workflows %}
+        {% for workflow in workflows %}
+        <div class="col-md-6 col-lg-4 mb-4 workflow-card" data-name="{{ workflow.name|lower }}" data-status="{% if workflow.active %}active{% else %}inactive{% endif %}">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">{{ workflow.name }}</h6>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="/editor?workflow_id={{ workflow.id }}">
+                                <i class="fas fa-edit me-2"></i>Editar
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" onclick="duplicateWorkflow('{{ workflow.id }}')">
+                                <i class="fas fa-copy me-2"></i>Duplicar
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" onclick="exportWorkflow('{{ workflow.id }}')">
+                                <i class="fas fa-download me-2"></i>Exportar
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="#" onclick="deleteWorkflow('{{ workflow.id }}')">
+                                <i class="fas fa-trash me-2"></i>Eliminar
+                            </a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="status-badge {% if workflow.active %}status-active{% else %}status-inactive{% endif %}">
+                            <i class="fas fa-{% if workflow.active %}play{% else %}pause{% endif %} me-1"></i>
+                            {% if workflow.active %}Activo{% else %}Inactivo{% endif %}
+                        </span>
+                        <small class="text-muted">{{ workflow.nodes_count }} nodos</small>
+                    </div>
+                    
+                    <p class="text-muted small">{{ workflow.description or 'Sin descripción disponible' }}</p>
+                    
+                    <div class="d-flex justify-content-between align-items-center text-muted small mb-3">
+                        <span><i class="fas fa-calendar me-1"></i>{{ workflow.updated_at[:10] }}</span>
+                        <span><i class="fas fa-play-circle me-1"></i>{{ workflow.executions or 0 }} ejecuciones</span>
+                    </div>
+                    
+                    <!-- Miniatura del workflow (placeholder) -->
+                    <div class="workflow-preview mb-3">
+                        <svg width="100%" height="60" class="border rounded">
+                            <!-- Simulación de nodos conectados -->
+                            <circle cx="20" cy="30" r="8" fill="#10b981" />
+                            <circle cx="50" cy="30" r="8" fill="#6366f1" />
+                            <circle cx="80" cy="30" r="8" fill="#f59e0b" />
+                            <line x1="28" y1="30" x2="42" y2="30" stroke="#e5e7eb" stroke-width="2" />
+                            <line x1="58" y1="30" x2="72" y2="30" stroke="#e5e7eb" stroke-width="2" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="btn-group w-100">
+                        <a href="/workflows/{{ workflow.id }}" class="btn btn-outline-primary">
+                            <i class="fas fa-eye me-1"></i>Ver
+                        </a>
+                        <button class="btn btn-outline-success" onclick="executeWorkflow('{{ workflow.id }}')">
+                            <i class="fas fa-play me-1"></i>Ejecutar
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="toggleWorkflowStatus('{{ workflow.id }}', {{ workflow.active|lower }})">
+                            <i class="fas fa-{% if workflow.active %}pause{% else %}play{% endif %} me-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="fas fa-sitemap fa-4x text-muted mb-4"></i>
+            <h4 class="text-muted">No hay workflows creados</h4>
+            <p class="text-muted mb-4">Crea tu primer workflow para automatizar procesos entre servicios</p>
+            <a href="/editor" class="btn btn-primary btn-lg">
+                <i class="fas fa-plus me-2"></i>Crear Mi Primer Workflow
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Templates de workflow predefinidos -->
+<div class="mt-5">
+    <h5 class="mb-3">
+        <i class="fas fa-magic me-2"></i>Plantillas de Workflow
+    </h5>
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <div class="card border-primary">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i class="fab fa-gitlab me-2 text-orange"></i>GitLab → Taiga
+                    </h6>
+                    <p class="card-text small">Sincroniza issues desde GitLab a Taiga automáticamente</p>
+                    <button class="btn btn-primary btn-sm" onclick="createFromTemplate('gitlab-taiga-sync')">
+                        <i class="fas fa-plus me-1"></i>Usar Plantilla
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card border-success">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i class="fas fa-sync me-2 text-success"></i>Sincronización Bidireccional
+                    </h6>
+                    <p class="card-text small">Mantén sincronizados dos servicios en ambas direcciones</p>
+                    <button class="btn btn-success btn-sm" onclick="createFromTemplate('bidirectional-sync')">
+                        <i class="fas fa-plus me-1"></i>Usar Plantilla
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card border-info">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i class="fas fa-bell me-2 text-info"></i>Notificaciones
+                    </h6>
+                    <p class="card-text small">Envía notificaciones basadas en eventos de webhooks</p>
+                    <button class="btn btn-info btn-sm" onclick="createFromTemplate('webhook-notifications')">
+                        <i class="fas fa-plus me-1"></i>Usar Plantilla
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de ejecución -->
+<div class="modal fade" id="executeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Ejecutar Workflow</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="execute-form">
+                    <div class="mb-3">
+                        <label class="form-label">Datos de entrada (JSON)</label>
+                        <textarea class="form-control" id="execution-data" rows="6" placeholder='{"example": "data"}'>{}</textarea>
+                        <div class="form-text">Proporciona datos de prueba para la ejecución del workflow</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="confirmExecuteWorkflow()">
+                    <i class="fas fa-play me-2"></i>Ejecutar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentWorkflowId = null;
+
+// Filtrar workflows
+function filterWorkflows() {
+    const searchTerm = document.getElementById('workflow-search').value.toLowerCase();
+    const statusFilter = document.getElementById('status-filter').value;
+    const typeFilter = document.getElementById('type-filter').value;
+    
+    const workflowCards = document.querySelectorAll('.workflow-card');
+    
+    workflowCards.forEach(card => {
+        const name = card.dataset.name;
+        const status = card.dataset.status;
+        
+        const matchesSearch = name.includes(searchTerm);
+        const matchesStatus = !statusFilter || status === statusFilter;
+        const matchesType = true; // Por ahora no filtramos por tipo
+        
+        if (matchesSearch && matchesStatus && matchesType) {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+// Ejecutar workflow
+function executeWorkflow(workflowId) {
+    currentWorkflowId = workflowId;
+    new bootstrap.Modal(document.getElementById('executeModal')).show();
+}
+
+// Confirmar ejecución
+async function confirmExecuteWorkflow() {
+    if (!currentWorkflowId) return;
+    
+    const data = document.getElementById('execution-data').value;
+    
+    try {
+        const response = await fetch('/api/workflows/execute', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                workflow_id: currentWorkflowId,
+                data: JSON.parse(data)
+            })
+        });
+        
+        if (response.ok) {
+            showToast('Workflow ejecutado correctamente', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('executeModal')).hide();
+        } else {
+            const error = await response.text();
+            showToast('Error ejecutando workflow: ' + error, 'error');
+        }
+    } catch (error) {
+        showToast('Error ejecutando workflow: ' + error.message, 'error');
+    }
+}
+
+// Toggle estado del workflow
+async function toggleWorkflowStatus(workflowId, currentStatus) {
+    try {
+        const response = await fetch(`/api/workflows/${workflowId}/toggle`, {
+            method: 'POST'
+        });
+        
+        if (response.ok) {
+            showToast('Estado del workflow actualizado', 'success');
+            location.reload();
+        } else {
+            showToast('Error actualizando el workflow', 'error');
+        }
+    } catch (error) {
+        showToast('Error: ' + error.message, 'error');
+    }
+}
+
+// Duplicar workflow
+async function duplicateWorkflow(workflowId) {
+    try {
+        const response = await fetch(`/api/workflows/${workflowId}/duplicate`, {
+            method: 'POST'
+        });
+        
+        if (response.ok) {
+            showToast('Workflow duplicado correctamente', 'success');
+            location.reload();
+        } else {
+            showToast('Error duplicando workflow', 'error');
+        }
+    } catch (error) {
+        showToast('Error: ' + error.message, 'error');
+    }
+}
+
+// Eliminar workflow
+async function deleteWorkflow(workflowId) {
+    if (!confirm('¿Estás seguro de que quieres eliminar este workflow?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/workflows/${workflowId}`, {
+            method: 'DELETE'
+        });
+        
+        if (response.ok) {
+            showToast('Workflow eliminado correctamente', 'success');
+            location.reload();
+        } else {
+            showToast('Error eliminando workflow', 'error');
+        }
+    } catch (error) {
+        showToast('Error: ' + error.message, 'error');
+    }
+}
+
+// Crear desde plantilla
+function createFromTemplate(templateType) {
+    window.location.href = `/editor?template=${templateType}`;
+}
+
+// Exportar workflow
+function exportWorkflow(workflowId) {
+    window.open(`/api/workflows/${workflowId}/export`, '_blank');
+}
+
+// Exportar todos los workflows
+function exportAllWorkflows() {
+    window.open('/api/workflows/export', '_blank');
+}
+
+// Importar workflow
+function importWorkflow() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = async function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        try {
+            const response = await fetch('/api/workflows/import', {
+                method: 'POST',
+                body: formData
+            });
+            
+            if (response.ok) {
+                showToast('Workflow importado correctamente', 'success');
+                location.reload();
+            } else {
+                showToast('Error importando workflow', 'error');
+            }
+        } catch (error) {
+            showToast('Error: ' + error.message, 'error');
+        }
+    };
+    input.click();
+}
+
+// Función de utilidad para mostrar toasts
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = 'position-fixed top-0 end-0 p-3';
+    toast.style.zIndex = '9999';
+    toast.innerHTML = `
+        <div class="toast show" role="alert">
+            <div class="toast-body bg-${type} text-white rounded">
+                <i class="fas fa-${type === 'success' ? 'check' : type === 'error' ? 'times' : 'info'} me-2"></i>
+                ${message}
+            </div>
+        </div>
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+</script>
+{% endblock %}

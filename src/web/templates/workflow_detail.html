@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block title %}{{ automation.name }} - FlowCraft{% endblock %}
+
+{% block page_title %}{{ automation.name }}{% endblock %}
+{% block page_subtitle %}Detalle de automatización{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <a href="/editor?workflow_id={{ automation.id }}" class="btn btn-primary">
+        <i class="fas fa-edit me-2"></i>Editar
+    </a>
+    <button class="btn btn-success" onclick="executeWorkflow()">
+        <i class="fas fa-play me-2"></i>Ejecutar
+    </button>
+    <button class="btn btn-outline-secondary" onclick="toggleWorkflow()">
+        <i class="fas fa-power-off me-2"></i>
+        {% if automation.active %}Desactivar{% else %}Activar{% endif %}
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Información General -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Información General
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>ID:</strong> {{ automation.id }}</p>
+                        <p><strong>Nombre:</strong> {{ automation.name }}</p>
+                        <p><strong>Estado:</strong> 
+                            {% if automation.active %}
+                                <span class="status-badge status-active">
+                                    <i class="fas fa-play me-1"></i>Activo
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-inactive">
+                                    <i class="fas fa-pause me-1"></i>Inactivo
+                                </span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Nodos:</strong> {{ automation.nodes|length }}</p>
+                        <p><strong>Creado:</strong> {{ automation.created_at.strftime('%Y-%m-%d %H:%M') if automation.created_at else 'N/A' }}</p>
+                        <p><strong>Actualizado:</strong> {{ automation.updated_at.strftime('%Y-%m-%d %H:%M') if automation.updated_at else 'N/A' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Nodos del Workflow -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-sitemap me-2"></i>Nodos del Flujo
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if automation.nodes %}
+                    <div class="workflow-flow">
+                        {% for node in automation.nodes %}
+                        <div class="workflow-node {% if node.type.value == 'trigger' %}node-trigger{% elif node.type.value == 'action' %}node-action{% elif node.type.value == 'condition' %}node-condition{% else %}node-transform{% endif %} mb-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">{{ node.name }}</h6>
+                                    <small class="text-muted">
+                                        {{ node.type.value|title }} - {{ node.connector_type }}
+                                    </small>
+                                </div>
+                                <div>
+                                    <span class="badge bg-{% if node.type.value == 'trigger' %}success{% elif node.type.value == 'action' %}primary{% elif node.type.value == 'condition' %}warning{% else %}info{% endif %}">
+                                        {{ node.type.value|title }}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            {% if node.parameters %}
+                            <div class="mt-2">
+                                <small class="text-muted">Parámetros:</small>
+                                <div class="code-block mt-1" style="font-size: 0.75rem;">
+                                    {{ node.parameters|tojson(indent=2) }}
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            {% if node.connections %}
+                            <div class="mt-2">
+                                <small class="text-muted">Conecta a:</small>
+                                {% for conn_id in node.connections %}
+                                    <span class="badge bg-secondary ms-1">{{ conn_id[:8] }}...</span>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                            
+                            <!-- Flecha hacia el siguiente nodo -->
+                            {% if not loop.last %}
+                            <div class="text-center mt-2">
+                                <i class="fas fa-arrow-down text-muted"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-puzzle-piece fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No hay nodos configurados</h5>
+                        <p class="text-muted">Esta automatización no tiene nodos definidos</p>
+                        <a href="/editor?workflow_id={{ automation.id }}" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>Agregar Nodos
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel Lateral -->
+    <div class="col-md-4">
+        <!-- Acciones Rápidas -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-rocket me-2"></i>Acciones Rápidas
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-success" onclick="executeWorkflow()">
+                        <i class="fas fa-play me-2"></i>Ejecutar Ahora
+                    </button>
+                    <a href="/editor?workflow_id={{ automation.id }}" class="btn btn-primary">
+                        <i class="fas fa-edit me-2"></i>Editar Flujo
+                    </a>
+                    <button class="btn btn-outline-info" onclick="testWorkflow()">
+                        <i class="fas fa-flask me-2"></i>Ejecutar Prueba
+                    </button>
+                    <button class="btn btn-outline-warning" onclick="duplicateWorkflow()">
+                        <i class="fas fa-copy me-2"></i>Duplicar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estadísticas -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>Estadísticas
+                </h5>
+            </div>
+            <div class="card-body text-center">
+                <div class="row">
+                    <div class="col-6">
+                        <div class="metrics-number text-primary">{{ automation.nodes|length }}</div>
+                        <div class="metrics-label">Nodos</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metrics-number {% if automation.active %}text-success{% else %}text-warning{% endif %}">
+                            {% if automation.active %}
+                                <i class="fas fa-check-circle"></i>
+                            {% else %}
+                                <i class="fas fa-pause-circle"></i>
+                            {% endif %}
+                        </div>
+                        <div class="metrics-label">Estado</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Historial de Ejecuciones -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-history me-2"></i>Ejecuciones Recientes
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center py-3">
+                    <i class="fas fa-clock text-muted mb-2"></i>
+                    <p class="text-muted mb-0">No hay ejecuciones registradas</p>
+                    <small class="text-muted">Las ejecuciones aparecerán aquí</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Ejecución -->
+<div class="modal fade" id="executeModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Ejecutar Automatización</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Datos de entrada (JSON)</label>
+                    <textarea class="form-control" id="execution-data" rows="4">{"test": true}</textarea>
+                </div>
+                <div id="execution-results" style="display: none;">
+                    <h6>Resultado de la ejecución:</h6>
+                    <div class="code-block" id="execution-output"></div>
+                </div>
+                <div id="execution-loading" style="display: none;" class="text-center py-3">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Ejecutando...</span>
+                    </div>
+                    <p class="mt-2">Ejecutando automatización...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-success" onclick="runExecution()" id="execute-btn">
+                    <i class="fas fa-play me-2"></i>Ejecutar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const workflowId = '{{ automation.id }}';
+
+function executeWorkflow() {
+    const modal = new bootstrap.Modal(document.getElementById('executeModal'));
+    modal.show();
+    
+    // Limpiar resultados anteriores
+    document.getElementById('execution-results').style.display = 'none';
+    document.getElementById('execution-loading').style.display = 'none';
+}
+
+async function runExecution() {
+    const executionData = document.getElementById('execution-data').value;
+    const loadingDiv = document.getElementById('execution-loading');
+    const resultsDiv = document.getElementById('execution-results');
+    const outputDiv = document.getElementById('execution-output');
+    const executeBtn = document.getElementById('execute-btn');
+    
+    try {
+        const data = JSON.parse(executionData);
+        
+        // Mostrar loading
+        loadingDiv.style.display = 'block';
+        resultsDiv.style.display = 'none';
+        executeBtn.disabled = true;
+        
+        // Ejecutar
+        const response = await fetch('/api/automations/execute', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                automation_id: workflowId,
+                data: data
+            })
+        });
+        
+        const result = await response.json();
+        
+        // Mostrar resultados
+        loadingDiv.style.display = 'none';
+        resultsDiv.style.display = 'block';
+        outputDiv.textContent = JSON.stringify(result, null, 2);
+        
+        if (result.status === 'accepted') {
+            // Simular tiempo de ejecución y obtener resultados
+            setTimeout(() => {
+                outputDiv.textContent = JSON.stringify({
+                    ...result,
+                    execution_completed: true,
+                    timestamp: new Date().toISOString()
+                }, null, 2);
+            }, 2000);
+        }
+        
+    } catch (e) {
+        loadingDiv.style.display = 'none';
+        resultsDiv.style.display = 'block';
+        outputDiv.textContent = 'Error: ' + e.message;
+    } finally {
+        executeBtn.disabled = false;
+    }
+}
+
+function testWorkflow() {
+    executeWorkflow();
+}
+
+async function toggleWorkflow() {
+    const isActive = {{ 'true' if automation.active else 'false' }};
+    const action = isActive ? 'desactivar' : 'activar';
+    
+    if (confirm(`¿Estás seguro de que quieres ${action} esta automatización?`)) {
+        // Simular toggle
+        alert(`Automatización ${action}da correctamente (simulado)`);
+        location.reload();
+    }
+}
+
+function duplicateWorkflow() {
+    if (confirm('¿Crear una copia de esta automatización?')) {
+        alert('Automatización duplicada correctamente (simulado)');
+    }
+}
+</script>
+{% endblock %}

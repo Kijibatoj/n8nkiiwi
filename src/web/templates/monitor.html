@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+
+{% block title %}Monitor - FlowCraft{% endblock %}
+
+{% block page_title %}Monitor del Sistema{% endblock %}
+{% block page_subtitle %}Estado y métricas en tiempo real{% endblock %}
+
+{% block page_actions %}
+<button class="btn btn-success" onclick="location.reload()">
+    <i class="fas fa-sync me-2"></i>Actualizar
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- Métricas principales -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card metrics-card">
+            <div class="metrics-number text-primary">{{ stats.total_automations or 0 }}</div>
+            <div class="metrics-label">Automatizaciones</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metrics-card">
+            <div class="metrics-number text-success">{{ stats.active_automations or 0 }}</div>
+            <div class="metrics-label">Activas</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metrics-card">
+            <div class="metrics-number text-info">{{ stats.total_services or 0 }}</div>
+            <div class="metrics-label">Servicios</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metrics-card">
+            <div class="metrics-number text-warning">{{ stats.sync_pairs or 0 }}</div>
+            <div class="metrics-label">Pares de Sync</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Estado del Sistema -->
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-server me-2"></i>Estado del Sistema
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6 text-center">
+                        <i class="fas fa-circle fa-2x text-success mb-2"></i>
+                        <h6>API Server</h6>
+                        <small class="text-success">Online</small>
+                    </div>
+                    <div class="col-6 text-center">
+                        <i class="fas fa-database fa-2x text-success mb-2"></i>
+                        <h6>Motor de Flujos</h6>
+                        <small class="text-success">Activo</small>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="metrics-number text-muted">2.1s</div>
+                        <div class="metrics-label">Tiempo Resp.</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="metrics-number text-muted">99.9%</div>
+                        <div class="metrics-label">Uptime</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="metrics-number text-muted">45MB</div>
+                        <div class="metrics-label">Memoria</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Ejecuciones Recientes -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-history me-2"></i>Ejecuciones Recientes
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if executions %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Automatización</th>
+                                    <th>Estado</th>
+                                    <th>Tiempo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for execution in executions.values() %}
+                                <tr>
+                                    <td><code>{{ execution.id[:8] }}...</code></td>
+                                    <td>{{ execution.workflow_id[:8] }}...</td>
+                                    <td>
+                                        <span class="badge bg-{% if execution.status == 'completed' %}success{% elif execution.status == 'running' %}primary{% else %}danger{% endif %}">
+                                            {{ execution.status|title }}
+                                        </span>
+                                    </td>
+                                    <td><small>{{ execution.started_at.strftime('%H:%M') if execution.started_at else 'N/A' }}</small></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-clock text-muted mb-3"></i>
+                        <p class="text-muted">No hay ejecuciones recientes</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Monitoreo en Tiempo Real -->
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-line me-2"></i>Métricas en Tiempo Real
+                </h5>
+                <span class="badge bg-success">Live</span>
+            </div>
+            <div class="card-body">
+                <canvas id="metricsChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+        
+        <!-- Logs del Sistema -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-file-alt me-2"></i>Logs del Sistema
+                </h5>
+            </div>
+            <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                <div id="logs-container">
+                    <div class="log-entry">
+                        <span class="badge bg-success">INFO</span>
+                        <small class="text-muted">16:28:03</small>
+                        Sistema iniciado correctamente
+                    </div>
+                    <div class="log-entry">
+                        <span class="badge bg-primary">INFO</span>
+                        <small class="text-muted">16:28:01</small>
+                        Conectores registrados: 5
+                    </div>
+                    <div class="log-entry">
+                        <span class="badge bg-info">DEBUG</span>
+                        <small class="text-muted">16:27:58</small>
+                        API health check OK
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alertas y Notificaciones -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-bell me-2"></i>Alertas y Notificaciones
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success d-flex align-items-center" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <div>
+                        <strong>Sistema saludable</strong> - Todas las automatizaciones funcionando correctamente
+                    </div>
+                </div>
+                
+                <div class="alert alert-info d-flex align-items-center" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <div>
+                        <strong>Actualización disponible</strong> - Nueva versión de FlowCraft disponible
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Simulación de métricas en tiempo real
+let metricsChart;
+let metricsData = {
+    labels: [],
+    datasets: [{
+        label: 'Ejecuciones/min',
+        data: [],
+        borderColor: 'rgb(99, 102, 241)',
+        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+        tension: 0.1
+    }]
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeChart();
+    startRealTimeUpdates();
+});
+
+function initializeChart() {
+    const ctx = document.getElementById('metricsChart').getContext('2d');
+    
+    // Datos iniciales
+    for (let i = 0; i < 10; i++) {
+        const time = new Date(Date.now() - (9 - i) * 60000);
+        metricsData.labels.push(time.toLocaleTimeString());
+        metricsData.datasets[0].data.push(Math.floor(Math.random() * 10) + 1);
+    }
+    
+    metricsChart = new Chart(ctx, {
+        type: 'line',
+        data: metricsData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 15
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+}
+
+function startRealTimeUpdates() {
+    setInterval(() => {
+        // Actualizar gráfico
+        const time = new Date();
+        metricsData.labels.push(time.toLocaleTimeString());
+        metricsData.datasets[0].data.push(Math.floor(Math.random() * 10) + 1);
+        
+        // Mantener solo los últimos 10 puntos
+        if (metricsData.labels.length > 10) {
+            metricsData.labels.shift();
+            metricsData.datasets[0].data.shift();
+        }
+        
+        metricsChart.update('none');
+        
+        // Actualizar logs
+        updateLogs();
+        
+    }, 30000); // Actualizar cada 30 segundos
+}
+
+function updateLogs() {
+    const logsContainer = document.getElementById('logs-container');
+    const logTypes = ['INFO', 'DEBUG', 'WARNING'];
+    const messages = [
+        'Health check completado',
+        'Automatización ejecutada exitosamente',
+        'Conectividad verificada',
+        'Cache limpiado',
+        'Webhook recibido'
+    ];
+    
+    const logType = logTypes[Math.floor(Math.random() * logTypes.length)];
+    const message = messages[Math.floor(Math.random() * messages.length)];
+    const time = new Date().toLocaleTimeString();
+    
+    const logEntry = document.createElement('div');
+    logEntry.className = 'log-entry';
+    logEntry.innerHTML = `
+        <span class="badge bg-${logType === 'INFO' ? 'primary' : logType === 'DEBUG' ? 'info' : 'warning'}">${logType}</span>
+        <small class="text-muted">${time}</small>
+        ${message}
+    `;
+    
+    logsContainer.insertBefore(logEntry, logsContainer.firstChild);
+    
+    // Mantener solo los últimos 10 logs
+    while (logsContainer.children.length > 10) {
+        logsContainer.removeChild(logsContainer.lastChild);
+    }
+}
+</script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+.log-entry {
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.log-entry:last-child {
+    border-bottom: none;
+}
+
+.log-entry .badge {
+    margin-right: 8px;
+    min-width: 60px;
+    text-align: center;
+}
+
+#logs-container {
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Workflow Engine{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Vista general del sistema de workflows{% endblock %}
+
+{% block page_actions %}
+<a href="/editor" class="btn btn-primary">
+    <i class="fas fa-plus me-2"></i>Crear Workflow
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Métricas principales -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card metrics-card">
+            <div class="metrics-number text-primary">{{ workflows|length }}</div>
+            <div class="metrics-label">Workflows</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metrics-card">
+            <div class="metrics-number text-success">{{ sync_status.sync_workflows }}</div>
+            <div class="metrics-label">Workflows de Sync</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metrics-card">
+            <div class="metrics-number text-info">{{ services|length }}</div>
+            <div class="metrics-label">Servicios</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card metrics-card">
+            <div class="metrics-number 
+                {% if sync_status.engine_status == 'active' %}text-success
+                {% else %}text-warning{% endif %}">
+                <i class="fas fa-circle"></i>
+            </div>
+            <div class="metrics-label">Estado del Motor</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Workflows Recientes -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-sitemap me-2"></i>Workflows
+                </h5>
+                <a href="/workflows" class="btn btn-sm btn-outline-primary">Ver Todos</a>
+            </div>
+            <div class="card-body">
+                {% if workflows %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Nodos</th>
+                                <th>Estado</th>
+                                <th>Última Actualización</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for workflow in workflows[:5] %}
+                            <tr>
+                                <td>
+                                    <a href="/workflows/{{ workflow.id }}" class="text-decoration-none">
+                                        {{ workflow.name }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ workflow.nodes_count }}</span>
+                                </td>
+                                <td>
+                                    {% if workflow.active %}
+                                    <span class="status-badge status-active">
+                                        <i class="fas fa-play me-1"></i>Activo
+                                    </span>
+                                    {% else %}
+                                    <span class="status-badge status-inactive">
+                                        <i class="fas fa-pause me-1"></i>Inactivo
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        {{ workflow.updated_at[:16].replace('T', ' ') }}
+                                    </small>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="/workflows/{{ workflow.id }}" class="btn btn-outline-primary">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="/editor?workflow_id={{ workflow.id }}" class="btn btn-outline-secondary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-sitemap fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No hay workflows configurados</h5>
+                    <p class="text-muted">Crea tu primer workflow para empezar a sincronizar issues</p>
+                    <a href="/config" class="btn btn-primary">Configurar Servicios</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Estado del Sistema -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Estado del Sistema
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span>Motor de Workflows</span>
+                    {% if sync_status.engine_status == 'active' %}
+                    <span class="status-badge status-active">Activo</span>
+                    {% else %}
+                    <span class="status-badge status-inactive">Inactivo</span>
+                    {% endif %}
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span>Total de Workflows</span>
+                    <span class="badge bg-primary">{{ sync_status.total_workflows }}</span>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span>Workflows de Sync</span>
+                    <span class="badge bg-success">{{ sync_status.sync_workflows }}</span>
+                </div>
+                
+                <hr>
+                
+                <h6 class="mb-3">Servicios Configurados</h6>
+                {% if services %}
+                    {% for service in services %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>
+                            <i class="fas fa-{% if service == 'gitlab' %}gitlab{% elif service == 'taiga' %}tasks{% else %}service{% endif %} me-2"></i>
+                            {{ service.title() }}
+                        </span>
+                        <span class="status-badge status-active">
+                            <i class="fas fa-check"></i>
+                        </span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="text-center py-3">
+                    <i class="fas fa-exclamation-triangle text-warning mb-2"></i>
+                    <p class="mb-2">No hay servicios configurados</p>
+                    <a href="/config" class="btn btn-sm btn-warning">Configurar</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Enlaces Rápidos -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-rocket me-2"></i>Acciones Rápidas
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="/config" class="btn btn-outline-primary">
+                        <i class="fas fa-cog me-2"></i>Configurar Servicios
+                    </a>
+                    <a href="/editor" class="btn btn-outline-success">
+                        <i class="fas fa-plus me-2"></i>Crear Workflow
+                    </a>
+                    <a href="/webhooks" class="btn btn-outline-info">
+                        <i class="fas fa-webhook me-2"></i>Ver Webhooks
+                    </a>
+                    <a href="/monitor" class="btn btn-outline-warning">
+                        <i class="fas fa-chart-line me-2"></i>Monitorear Sistema
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Información de Webhooks -->
+{% if services %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-webhook me-2"></i>URLs de Webhooks
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">
+                    Configura estos URLs en tus servicios para recibir eventos en tiempo real:
+                </p>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="code-block">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong>GitLab Webhook:</strong>
+                                <button class="btn btn-sm btn-outline-light" 
+                                        onclick="copyToClipboard('http://localhost:8000/webhook/gitlab')">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                            <code>http://localhost:8000/webhook/gitlab</code>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="code-block">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong>Taiga Webhook:</strong>
+                                <button class="btn btn-sm btn-outline-light" 
+                                        onclick="copyToClipboard('http://localhost:8000/webhook/taiga')">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                            <code>http://localhost:8000/webhook/taiga</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

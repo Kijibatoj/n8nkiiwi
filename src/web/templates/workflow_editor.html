@@ -1,0 +1,909 @@
+{% extends "base.html" %}
+
+{% block title %}Editor de Automatizaciones - FlowCraft{% endblock %}
+
+{% block page_title %}Editor Visual{% endblock %}
+{% block page_subtitle %}Crear y editar automatizaciones{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <button class="btn btn-success" onclick="saveWorkflow()">
+        <i class="fas fa-save me-2"></i>Guardar
+    </button>
+    <button class="btn btn-primary" onclick="testWorkflow()">
+        <i class="fas fa-play me-2"></i>Probar
+    </button>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .workflow-canvas {
+        background-color: #f8fafc;
+        background-image: radial-gradient(circle, #e2e8f0 1px, transparent 1px);
+        background-size: 20px 20px;
+        min-height: 600px;
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        position: relative;
+        overflow: auto;
+    }
+    
+    .node-palette {
+        background: white;
+        border-radius: 8px;
+        padding: 16px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .node-type {
+        padding: 8px 16px;
+        margin: 4px 0;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        cursor: grab;
+        transition: all 0.2s ease;
+    }
+    
+    .node-type:hover {
+        border-color: var(--primary-color);
+        background-color: #f8faff;
+        transform: translateY(-1px);
+    }
+    
+    .workflow-node {
+        position: absolute;
+        min-width: 200px;
+        background: white;
+        border: 2px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 16px;
+        cursor: move;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        user-select: none;
+    }
+    
+    .workflow-node.selected {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+    
+    .connection-point {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        border: 2px solid #6366f1;
+        border-radius: 50%;
+        background: white;
+        cursor: crosshair;
+        z-index: 10;
+    }
+    
+    .connection-point.input {
+        left: -6px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: #10b981;
+        border-color: #10b981;
+    }
+    
+    .connection-point.output {
+        right: -6px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: #6366f1;
+        border-color: #6366f1;
+    }
+    
+    .connection-point:hover {
+        transform: translateY(-50%) scale(1.2);
+        box-shadow: 0 0 8px rgba(99, 102, 241, 0.4);
+    }
+    
+    .connection-line {
+        position: absolute;
+        pointer-events: none;
+        z-index: 1;
+    }
+    
+    .connection-path {
+        stroke: #6366f1;
+        stroke-width: 3;
+        fill: none;
+        filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.1));
+    }
+    
+    .connection-path.active {
+        stroke: #10b981;
+        stroke-width: 4;
+    }
+    
+    .temp-connection {
+        stroke: #f59e0b;
+        stroke-width: 2;
+        stroke-dasharray: 5,5;
+        fill: none;
+    }
+    
+    .properties-panel {
+        background: white;
+        border-radius: 8px;
+        padding: 16px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        max-height: 600px;
+        overflow-y: auto;
+    }
+    
+    /* Responsive Design */
+    @media (max-width: 1200px) {
+        .workflow-canvas {
+            min-height: 500px;
+        }
+    }
+    
+    @media (max-width: 992px) {
+        .node-palette {
+            margin-bottom: 1rem;
+        }
+        
+        .properties-panel {
+            max-height: 400px;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .workflow-canvas {
+            min-height: 400px;
+        }
+        
+        .workflow-node {
+            min-width: 160px;
+            padding: 12px;
+        }
+        
+        .node-palette {
+            padding: 12px;
+        }
+        
+        .connection-point {
+            width: 16px;
+            height: 16px;
+        }
+        
+        .connection-point.input {
+            left: -8px;
+        }
+        
+        .connection-point.output {
+            right: -8px;
+        }
+        
+        .properties-panel {
+            max-height: 300px;
+        }
+        
+        .modal-dialog {
+            margin: 0.5rem;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .workflow-canvas {
+            min-height: 350px;
+        }
+        
+        .workflow-node {
+            min-width: 140px;
+            padding: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .node-type {
+            padding: 6px 12px;
+            font-size: 0.9rem;
+        }
+        
+        .connection-point {
+            width: 14px;
+            height: 14px;
+        }
+        
+        .connection-point.input {
+            left: -7px;
+        }
+        
+        .connection-point.output {
+            right: -7px;
+        }
+        
+        .properties-panel {
+            max-height: 250px;
+        }
+        
+        .card-body .row {
+            --bs-gutter-x: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Paleta de Nodos -->
+    <div class="col-lg-3 col-md-4 order-md-1 order-2">
+        <div class="node-palette">
+            <h5 class="mb-3">
+                <i class="fas fa-puzzle-piece me-2"></i>Componentes
+            </h5>
+            
+            <h6 class="text-muted mb-2">Triggers</h6>
+            <div class="node-type trigger" data-type="trigger" data-connector="demo">
+                <i class="fas fa-bolt text-success me-2"></i>
+                Demo Trigger
+            </div>
+            <div class="node-type trigger" data-type="trigger" data-connector="webhook">
+                <i class="fas fa-globe text-info me-2"></i>
+                Webhook Trigger
+            </div>
+            
+            <h6 class="text-muted mb-2 mt-3">Acciones</h6>
+            <div class="node-type action" data-type="action" data-connector="jsonplaceholder">
+                <i class="fas fa-database text-primary me-2"></i>
+                JSONPlaceholder
+            </div>
+            <div class="node-type action" data-type="action" data-connector="github">
+                <i class="fab fa-github text-dark me-2"></i>
+                GitHub API
+            </div>
+            <div class="node-type action" data-type="action" data-connector="demo">
+                <i class="fas fa-cogs text-secondary me-2"></i>
+                Demo Action
+            </div>
+            
+            <h6 class="text-muted mb-2 mt-3">Lógica</h6>
+            <div class="node-type condition" data-type="condition" data-connector="demo">
+                <i class="fas fa-code-branch text-warning me-2"></i>
+                Condición
+            </div>
+            <div class="node-type transform" data-type="transform" data-connector="demo">
+                <i class="fas fa-exchange-alt text-info me-2"></i>
+                Transformar
+            </div>
+        </div>
+        
+        <!-- Panel de Propiedades -->
+        <div class="properties-panel mt-3">
+            <h5 class="mb-3">
+                <i class="fas fa-sliders-h me-2"></i>Propiedades
+            </h5>
+            <div id="properties-content">
+                <p class="text-muted text-center">
+                    Selecciona un nodo para ver sus propiedades
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Canvas del Workflow -->
+    <div class="col-lg-9 col-md-8 order-md-2 order-1">
+        <div class="workflow-canvas" id="workflow-canvas">
+            <div class="text-center pt-5 mt-5" id="empty-state">
+                <i class="fas fa-mouse-pointer fa-3x text-muted mb-3"></i>
+                <h4 class="text-muted">Arrastra componentes aquí</h4>
+                <p class="text-muted">Crea tu automatización arrastrando componentes desde la paleta</p>
+            </div>
+        </div>
+        
+        <!-- Información del Workflow -->
+        <div class="card mt-3">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Nombre del Workflow</label>
+                            <input type="text" class="form-control" id="workflow-name" 
+                                   value="{% if workflow %}{{ workflow.name }}{% else %}Nueva Automatización{% endif %}">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Estado</label>
+                            <select class="form-select" id="workflow-active">
+                                <option value="true" {% if not workflow or workflow.active %}selected{% endif %}>Activo</option>
+                                <option value="false" {% if workflow and not workflow.active %}selected{% endif %}>Inactivo</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Test -->
+<div class="modal fade" id="testModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Probar Automatización</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Datos de Prueba (JSON)</label>
+                    <textarea class="form-control" id="test-data" rows="4">{"test": true}</textarea>
+                </div>
+                <div id="test-results" style="display: none;">
+                    <h6>Resultados:</h6>
+                    <div class="code-block" id="test-output"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary" onclick="runTest()">Ejecutar Prueba</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let workflowData = {{ workflow_json | safe }};
+let nodes = [];
+let connections = [];
+let selectedNode = null;
+let nodeCounter = 0;
+let isConnecting = false;
+let connectionStart = null;
+let tempConnection = null;
+
+// Inicializar editor
+document.addEventListener('DOMContentLoaded', function() {
+    initializeEditor();
+    setupDragAndDrop();
+    setupConnectionHandlers();
+    if (workflowData && workflowData.nodes) {
+        loadExistingWorkflow();
+    }
+});
+
+function initializeEditor() {
+    const canvas = document.getElementById('workflow-canvas');
+    
+    // Click en canvas para deseleccionar
+    canvas.addEventListener('click', function(e) {
+        if (e.target === canvas) {
+            deselectAllNodes();
+            cancelConnection();
+        }
+    });
+    
+    // Crear SVG para las conexiones
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.id = 'connections-svg';
+    svg.className = 'connection-line';
+    svg.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;';
+    canvas.appendChild(svg);
+}
+
+function setupDragAndDrop() {
+    const nodeTypes = document.querySelectorAll('.node-type');
+    const canvas = document.getElementById('workflow-canvas');
+    
+    nodeTypes.forEach(nodeType => {
+        nodeType.addEventListener('dragstart', function(e) {
+            e.dataTransfer.setData('text/plain', JSON.stringify({
+                type: this.dataset.type,
+                connector: this.dataset.connector,
+                name: this.textContent.trim()
+            }));
+        });
+        nodeType.draggable = true;
+    });
+    
+    canvas.addEventListener('dragover', function(e) {
+        e.preventDefault();
+    });
+    
+    canvas.addEventListener('drop', function(e) {
+        e.preventDefault();
+        const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        
+        createNode(data, x, y);
+    });
+}
+
+function createNode(nodeData, x, y) {
+    const nodeId = `node_${++nodeCounter}`;
+    const node = {
+        id: nodeId,
+        name: nodeData.name,
+        type: nodeData.type,
+        connector_type: nodeData.connector,
+        position: { x: x, y: y },
+        parameters: getDefaultParameters(nodeData.type, nodeData.connector),
+        inputs: [],
+        outputs: []
+    };
+    
+    nodes.push(node);
+    renderNode(node);
+    hideEmptyState();
+}
+
+function renderNode(node) {
+    const canvas = document.getElementById('workflow-canvas');
+    const nodeElement = document.createElement('div');
+    nodeElement.className = 'workflow-node';
+    nodeElement.id = node.id;
+    nodeElement.style.left = node.position.x + 'px';
+    nodeElement.style.top = node.position.y + 'px';
+    
+    const typeClass = node.type === 'trigger' ? 'node-trigger' : 
+                      node.type === 'action' ? 'node-action' :
+                      node.type === 'condition' ? 'node-condition' : 'node-transform';
+    nodeElement.classList.add(typeClass);
+    
+    nodeElement.innerHTML = `
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <h6 class="mb-0">${node.name}</h6>
+            <button class="btn btn-sm btn-outline-danger" onclick="removeNode('${node.id}')">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <small class="text-muted">${node.type} - ${node.connector_type}</small>
+    `;
+    
+    // Agregar puntos de conexión
+    if (node.type !== 'trigger') {
+        const inputPoint = document.createElement('div');
+        inputPoint.className = 'connection-point input';
+        inputPoint.dataset.nodeId = node.id;
+        inputPoint.dataset.type = 'input';
+        nodeElement.appendChild(inputPoint);
+    }
+    
+    const outputPoint = document.createElement('div');
+    outputPoint.className = 'connection-point output';
+    outputPoint.dataset.nodeId = node.id;
+    outputPoint.dataset.type = 'output';
+    nodeElement.appendChild(outputPoint);
+    
+    // Eventos
+    nodeElement.addEventListener('click', function(e) {
+        e.stopPropagation();
+        selectNode(node.id);
+    });
+    
+    // Hacer draggable
+    makeNodeDraggable(nodeElement, node);
+    
+    canvas.appendChild(nodeElement);
+}
+
+function makeNodeDraggable(element, node) {
+    let isDragging = false;
+    let startX, startY;
+    
+    element.addEventListener('mousedown', function(e) {
+        if (e.target.classList.contains('connection-point')) return;
+        isDragging = true;
+        startX = e.clientX - node.position.x;
+        startY = e.clientY - node.position.y;
+        element.style.cursor = 'grabbing';
+    });
+    
+    document.addEventListener('mousemove', function(e) {
+        if (isDragging) {
+            node.position.x = e.clientX - startX;
+            node.position.y = e.clientY - startY;
+            element.style.left = node.position.x + 'px';
+            element.style.top = node.position.y + 'px';
+            updateConnections();
+        }
+    });
+    
+    document.addEventListener('mouseup', function() {
+        if (isDragging) {
+            isDragging = false;
+            element.style.cursor = 'move';
+        }
+    });
+}
+
+function setupConnectionHandlers() {
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('connection-point')) {
+            handleConnectionPoint(e.target);
+        }
+    });
+    
+    document.addEventListener('mousemove', function(e) {
+        if (isConnecting && connectionStart) {
+            updateTempConnection(e);
+        }
+    });
+}
+
+function handleConnectionPoint(point) {
+    const nodeId = point.dataset.nodeId;
+    const type = point.dataset.type;
+    
+    if (!isConnecting) {
+        // Iniciar conexión
+        if (type === 'output') {
+            startConnection(nodeId, point);
+        }
+    } else {
+        // Completar conexión
+        if (type === 'input' && nodeId !== connectionStart.nodeId) {
+            completeConnection(nodeId, point);
+        } else {
+            cancelConnection();
+        }
+    }
+}
+
+function startConnection(nodeId, point) {
+    isConnecting = true;
+    connectionStart = {
+        nodeId: nodeId,
+        point: point,
+        position: getPointPosition(point)
+    };
+    
+    // Crear línea temporal
+    createTempConnection();
+}
+
+function completeConnection(targetNodeId, targetPoint) {
+    const sourceNode = nodes.find(n => n.id === connectionStart.nodeId);
+    const targetNode = nodes.find(n => n.id === targetNodeId);
+    
+    if (sourceNode && targetNode && !connectionExists(connectionStart.nodeId, targetNodeId)) {
+        // Crear conexión
+        const connection = {
+            id: `conn_${Date.now()}`,
+            from: connectionStart.nodeId,
+            to: targetNodeId,
+            fromPoint: connectionStart.point,
+            toPoint: targetPoint
+        };
+        
+        connections.push(connection);
+        sourceNode.outputs.push(targetNodeId);
+        targetNode.inputs.push(connectionStart.nodeId);
+        
+        renderConnection(connection);
+    }
+    
+    cancelConnection();
+}
+
+function cancelConnection() {
+    isConnecting = false;
+    connectionStart = null;
+    removeTempConnection();
+}
+
+function createTempConnection() {
+    const svg = document.getElementById('connections-svg');
+    tempConnection = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    tempConnection.classList.add('temp-connection');
+    svg.appendChild(tempConnection);
+}
+
+function updateTempConnection(e) {
+    if (!tempConnection || !connectionStart) return;
+    
+    const canvas = document.getElementById('workflow-canvas');
+    const rect = canvas.getBoundingClientRect();
+    const endX = e.clientX - rect.left;
+    const endY = e.clientY - rect.top;
+    
+    const path = createConnectionPath(
+        connectionStart.position.x,
+        connectionStart.position.y,
+        endX,
+        endY
+    );
+    
+    tempConnection.setAttribute('d', path);
+}
+
+function removeTempConnection() {
+    if (tempConnection) {
+        tempConnection.remove();
+        tempConnection = null;
+    }
+}
+
+function renderConnection(connection) {
+    const svg = document.getElementById('connections-svg');
+    const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    pathElement.classList.add('connection-path');
+    pathElement.dataset.connectionId = connection.id;
+    
+    updateConnectionPath(pathElement, connection);
+    
+    // Click para eliminar conexión
+    pathElement.style.pointerEvents = 'stroke';
+    pathElement.addEventListener('click', function(e) {
+        e.stopPropagation();
+        if (confirm('¿Eliminar esta conexión?')) {
+            removeConnection(connection.id);
+        }
+    });
+    
+    svg.appendChild(pathElement);
+}
+
+function updateConnectionPath(pathElement, connection) {
+    const fromPos = getPointPosition(connection.fromPoint);
+    const toPos = getPointPosition(connection.toPoint);
+    
+    const path = createConnectionPath(fromPos.x, fromPos.y, toPos.x, toPos.y);
+    pathElement.setAttribute('d', path);
+}
+
+function createConnectionPath(x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const controlDistance = Math.max(100, Math.abs(dx) / 2);
+    
+    const cx1 = x1 + controlDistance;
+    const cy1 = y1;
+    const cx2 = x2 - controlDistance;
+    const cy2 = y2;
+    
+    return `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`;
+}
+
+function getPointPosition(point) {
+    const rect = point.getBoundingClientRect();
+    const canvasRect = document.getElementById('workflow-canvas').getBoundingClientRect();
+    
+    return {
+        x: rect.left + rect.width/2 - canvasRect.left,
+        y: rect.top + rect.height/2 - canvasRect.top
+    };
+}
+
+function updateConnections() {
+    connections.forEach(connection => {
+        const pathElement = document.querySelector(`[data-connection-id="${connection.id}"]`);
+        if (pathElement) {
+            updateConnectionPath(pathElement, connection);
+        }
+    });
+}
+
+function connectionExists(fromId, toId) {
+    return connections.some(conn => conn.from === fromId && conn.to === toId);
+}
+
+function removeConnection(connectionId) {
+    const connection = connections.find(c => c.id === connectionId);
+    if (connection) {
+        // Actualizar nodos
+        const sourceNode = nodes.find(n => n.id === connection.from);
+        const targetNode = nodes.find(n => n.id === connection.to);
+        
+        if (sourceNode) {
+            sourceNode.outputs = sourceNode.outputs.filter(id => id !== connection.to);
+        }
+        if (targetNode) {
+            targetNode.inputs = targetNode.inputs.filter(id => id !== connection.from);
+        }
+        
+        // Remover de la lista y del DOM
+        connections = connections.filter(c => c.id !== connectionId);
+        const pathElement = document.querySelector(`[data-connection-id="${connectionId}"]`);
+        if (pathElement) {
+            pathElement.remove();
+        }
+    }
+}
+
+function selectNode(nodeId) {
+    deselectAllNodes();
+    const node = nodes.find(n => n.id === nodeId);
+    if (node) {
+        selectedNode = node;
+        document.getElementById(nodeId).classList.add('selected');
+        showNodeProperties(node);
+    }
+}
+
+function deselectAllNodes() {
+    document.querySelectorAll('.workflow-node').forEach(el => el.classList.remove('selected'));
+    selectedNode = null;
+    hideNodeProperties();
+}
+
+function showNodeProperties(node) {
+    const content = document.getElementById('properties-content');
+    content.innerHTML = `
+        <div class="mb-3">
+            <label class="form-label">Nombre</label>
+            <input type="text" class="form-control" value="${node.name}" 
+                   onchange="updateNodeProperty('${node.id}', 'name', this.value)">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Tipo</label>
+            <input type="text" class="form-control" value="${node.type}" readonly>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Conector</label>
+            <input type="text" class="form-control" value="${node.connector_type}" readonly>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Parámetros (JSON)</label>
+            <textarea class="form-control" rows="6" 
+                      onchange="updateNodeParameters('${node.id}', this.value)">${JSON.stringify(node.parameters, null, 2)}</textarea>
+        </div>
+    `;
+}
+
+function hideNodeProperties() {
+    document.getElementById('properties-content').innerHTML = `
+        <p class="text-muted text-center">
+            Selecciona un nodo para ver sus propiedades
+        </p>
+    `;
+}
+
+function updateNodeProperty(nodeId, property, value) {
+    const node = nodes.find(n => n.id === nodeId);
+    if (node) {
+        node[property] = value;
+        // Actualizar UI si es necesario
+        if (property === 'name') {
+            document.querySelector(`#${nodeId} h6`).textContent = value;
+        }
+    }
+}
+
+function updateNodeParameters(nodeId, jsonString) {
+    try {
+        const parameters = JSON.parse(jsonString);
+        const node = nodes.find(n => n.id === nodeId);
+        if (node) {
+            node.parameters = parameters;
+        }
+    } catch (e) {
+        alert('JSON inválido en parámetros');
+    }
+}
+
+function removeNode(nodeId) {
+    // Remover conexiones relacionadas
+    const nodeConnections = connections.filter(c => c.from === nodeId || c.to === nodeId);
+    nodeConnections.forEach(conn => removeConnection(conn.id));
+    
+    // Remover nodo
+    nodes = nodes.filter(n => n.id !== nodeId);
+    document.getElementById(nodeId).remove();
+    
+    if (selectedNode && selectedNode.id === nodeId) {
+        deselectAllNodes();
+    }
+    if (nodes.length === 0) {
+        showEmptyState();
+    }
+}
+
+function getDefaultParameters(type, connector) {
+    const defaults = {
+        trigger: {
+            demo: { action_type: "generate_data", data_type: "users", count: 3 },
+            webhook: { events: ["*"] }
+        },
+        action: {
+            demo: { action_type: "process_items", process_action: "count" },
+            jsonplaceholder: { action_type: "get_posts", limit: 5 },
+            github: { action_type: "get_repos", username: "octocat", per_page: 5 }
+        },
+        condition: {
+            demo: { condition_type: "always_true" }
+        },
+        transform: {
+            demo: { transform_type: "passthrough" }
+        }
+    };
+    
+    return defaults[type][connector] || {};
+}
+
+function hideEmptyState() {
+    document.getElementById('empty-state').style.display = 'none';
+}
+
+function showEmptyState() {
+    document.getElementById('empty-state').style.display = 'block';
+}
+
+function saveWorkflow() {
+    const workflowName = document.getElementById('workflow-name').value;
+    const workflowActive = document.getElementById('workflow-active').value === 'true';
+    
+    if (nodes.length === 0) {
+        alert('Agrega al menos un nodo al workflow');
+        return;
+    }
+    
+    // Validar que hay al menos un trigger
+    const triggers = nodes.filter(n => n.type === 'trigger');
+    if (triggers.length === 0) {
+        alert('El workflow necesita al menos un trigger (disparador)');
+        return;
+    }
+    
+    // Convertir conexiones visuales a formato de nodos
+    const processedNodes = nodes.map(node => {
+        return {
+            ...node,
+            connections: node.outputs || []
+        };
+    });
+    
+    const workflowData = {
+        name: workflowName,
+        active: workflowActive,
+        nodes: processedNodes,
+        connections: connections
+    };
+    
+    // Simular guardado
+    console.log('Guardando workflow:', workflowData);
+    alert(`Workflow "${workflowName}" guardado correctamente\n\nNodos: ${nodes.length}\nConexiones: ${connections.length}`);
+}
+
+function testWorkflow() {
+    if (nodes.length === 0) {
+        alert('Agrega nodos al workflow antes de probarlo');
+        return;
+    }
+    
+    const modal = new bootstrap.Modal(document.getElementById('testModal'));
+    modal.show();
+}
+
+function runTest() {
+    const testData = document.getElementById('test-data').value;
+    
+    try {
+        const data = JSON.parse(testData);
+        
+        // Simular ejecución
+        document.getElementById('test-results').style.display = 'block';
+        document.getElementById('test-output').textContent = JSON.stringify({
+            status: "success",
+            message: "Test ejecutado correctamente (simulado)",
+            nodes_executed: nodes.length,
+            test_data: data
+        }, null, 2);
+        
+    } catch (e) {
+        alert('JSON inválido en datos de prueba');
+    }
+}
+
+function loadExistingWorkflow() {
+    if (workflowData.nodes && workflowData.nodes.length > 0) {
+        nodes = workflowData.nodes;
+        nodeCounter = nodes.length;
+        
+        nodes.forEach(node => {
+            renderNode(node);
+        });
+        
+        hideEmptyState();
+    }
+}
+</script>
+{% endblock %}

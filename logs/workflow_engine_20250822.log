@@ -1,0 +1,64 @@
+2025-08-22 16:56:22 | src.utils.logging | INFO | Logging system initialized
+2025-08-22 16:56:22 | src.utils.logging | INFO | Log level: DEBUG
+2025-08-22 16:56:22 | src.utils.logging | INFO | Log file: logs\workflow_engine_20250822.log
+2025-08-22 16:56:22 | root | INFO | Starting Workflow Engine...
+2025-08-22 16:56:22 | root | INFO | =================================
+2025-08-22 16:56:22 | root | INFO | Sistema de Workflow
+2025-08-22 16:56:22 | root | INFO | GitLab-Taiga Issue Sync
+2025-08-22 16:56:22 | root | INFO | =================================
+2025-08-22 16:56:22 | root | INFO | Server will start on localhost:8000
+2025-08-22 16:56:22 | root | INFO | Debug mode: True
+2025-08-22 16:57:09 | src.utils.logging | INFO | Logging system initialized
+2025-08-22 16:57:09 | src.utils.logging | INFO | Log level: DEBUG
+2025-08-22 16:57:09 | src.utils.logging | INFO | Log file: logs\workflow_engine_20250822.log
+2025-08-22 16:57:09 | root | INFO | Starting Workflow Engine...
+2025-08-22 16:57:09 | root | INFO | =================================
+2025-08-22 16:57:09 | root | INFO | Sistema de Workflow
+2025-08-22 16:57:09 | root | INFO | GitLab-Taiga Issue Sync
+2025-08-22 16:57:09 | root | INFO | =================================
+2025-08-22 16:57:09 | root | INFO | Server will start on localhost:8000
+2025-08-22 16:57:09 | root | INFO | Debug mode: True
+2025-08-22 16:57:10 | src.utils.logging | INFO | Logging system initialized
+2025-08-22 16:57:10 | src.utils.logging | INFO | Log level: DEBUG
+2025-08-22 16:57:10 | src.utils.logging | INFO | Log file: logs\workflow_engine_20250822.log
+2025-08-22 16:57:10 | asyncio | DEBUG | Using selector: SelectSelector
+2025-08-22 16:57:10 | src.api.webhooks | INFO | Webhook routes created successfully
+2025-08-22 16:57:10 | src.api.main | INFO | Workflow Engine API started successfully
+2025-08-22 17:00:58 | src.utils.logging | INFO | Logging system initialized
+2025-08-22 17:00:58 | src.utils.logging | INFO | Log level: DEBUG
+2025-08-22 17:00:58 | src.utils.logging | INFO | Log file: logs\workflow_engine_20250822.log
+2025-08-22 17:00:58 | root | INFO | Starting Workflow Engine...
+2025-08-22 17:00:58 | root | INFO | =================================
+2025-08-22 17:00:58 | root | INFO | Sistema de Workflow
+2025-08-22 17:00:58 | root | INFO | GitLab-Taiga Issue Sync
+2025-08-22 17:00:58 | root | INFO | =================================
+2025-08-22 17:00:58 | root | INFO | Server will start on localhost:8000
+2025-08-22 17:00:58 | root | INFO | Debug mode: True
+2025-08-22 17:00:59 | src.utils.logging | INFO | Logging system initialized
+2025-08-22 17:00:59 | src.utils.logging | INFO | Log level: DEBUG
+2025-08-22 17:00:59 | src.utils.logging | INFO | Log file: logs\workflow_engine_20250822.log
+2025-08-22 17:00:59 | asyncio | DEBUG | Using selector: SelectSelector
+2025-08-22 17:00:59 | src.api.webhooks | INFO | Webhook routes created successfully
+2025-08-22 17:00:59 | src.api.main | INFO | Workflow Engine API started successfully
+2025-08-22 17:01:13 | src.workflows.issue_sync | INFO | Services configured successfully
+2025-08-22 17:01:13 | src.core.workflow_engine | INFO | Created workflow: GitLab to Taiga Issue Sync (321617f8-d7e7-4ff7-99da-f33dc5663309)
+2025-08-22 17:01:13 | src.workflows.issue_sync | INFO | Created GitLab to Taiga sync workflow: 321617f8-d7e7-4ff7-99da-f33dc5663309
+2025-08-22 17:01:13 | src.core.workflow_engine | INFO | Created workflow: Taiga to GitLab Issue Sync (e54c5da3-eb59-4f9a-9300-7ed734033f05)
+2025-08-22 17:01:13 | src.workflows.issue_sync | INFO | Created Taiga to GitLab sync workflow: e54c5da3-eb59-4f9a-9300-7ed734033f05
+2025-08-22 17:01:13 | src.workflows.issue_sync | INFO | Bidirectional sync workflows created successfully
+2025-08-22 17:03:42 | src.utils.logging | [32mINFO[0m | Logging system initialized
+2025-08-22 17:03:42 | src.utils.logging | [32mINFO[0m | Log level: DEBUG
+2025-08-22 17:03:42 | src.utils.logging | [32mINFO[0m | Log file: logs\workflow_engine_20250822.log
+2025-08-22 17:03:42 | root | [32mINFO[0m | Starting Workflow Engine...
+2025-08-22 17:03:42 | root | [32mINFO[0m | =================================
+2025-08-22 17:03:42 | root | [32mINFO[0m | Sistema de Workflow
+2025-08-22 17:03:42 | root | [32mINFO[0m | GitLab-Taiga Issue Sync
+2025-08-22 17:03:42 | root | [32mINFO[0m | =================================
+2025-08-22 17:03:42 | root | [32mINFO[0m | Server will start on localhost:8000
+2025-08-22 17:03:42 | root | [32mINFO[0m | Debug mode: True
+2025-08-22 17:03:43 | src.utils.logging | [32mINFO[0m | Logging system initialized
+2025-08-22 17:03:43 | src.utils.logging | [32mINFO[0m | Log level: DEBUG
+2025-08-22 17:03:43 | src.utils.logging | [32mINFO[0m | Log file: logs\workflow_engine_20250822.log
+2025-08-22 17:03:43 | asyncio | [36mDEBUG[0m | Using selector: SelectSelector
+2025-08-22 17:03:43 | src.api.webhooks | [32mINFO[0m | Webhook routes created successfully
+2025-08-22 17:03:43 | src.api.main | [32mINFO[0m | Workflow Engine API started successfully

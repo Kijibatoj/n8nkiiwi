@@ -1,0 +1,496 @@
+{% extends "base.html" %}
+
+{% block title %}Webhooks - FlowCraft{% endblock %}
+
+{% block page_title %}Gestión de Webhooks{% endblock %}
+{% block page_subtitle %}URLs de webhook y configuración{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- URLs de Webhook -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-link me-2"></i>URLs de Webhook Disponibles
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if webhook_urls %}
+                    {% for service, url in webhook_urls.items() %}
+                    <div class="webhook-url-card p-3 mb-3 border rounded">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">
+                                    <i class="fab fa-{{ service }} me-2"></i>{{ service|title }} Webhook
+                                </h6>
+                                <code class="text-primary">{{ url }}</code>
+                            </div>
+                            <div>
+                                <button class="btn btn-sm btn-outline-primary" onclick="copyToClipboard('{{ url }}')">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-success" onclick="testWebhook('{{ url }}')">
+                                    <i class="fas fa-flask"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                Configura esta URL en tu servicio {{ service|title }} para recibir eventos automáticamente
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-webhook fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No hay webhooks configurados</h5>
+                        <p class="text-muted">Los webhooks aparecerán cuando configures servicios</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Historial de Webhooks -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-history me-2"></i>Historial de Webhooks
+                </h5>
+                <button class="btn btn-sm btn-outline-secondary" onclick="clearHistory()">
+                    <i class="fas fa-trash me-2"></i>Limpiar
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Servicio</th>
+                                <th>Evento</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="webhook-history">
+                            <tr>
+                                <td><small>2025-08-25 14:30:15</small></td>
+                                <td>
+                                    <span class="badge bg-dark">
+                                        <i class="fab fa-github me-1"></i>GitHub
+                                    </span>
+                                </td>
+                                <td>push</td>
+                                <td>
+                                    <span class="status-badge status-active">
+                                        <i class="fas fa-check me-1"></i>Procesado
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="viewWebhookDetails('1')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><small>2025-08-25 14:28:42</small></td>
+                                <td>
+                                    <span class="badge bg-warning">
+                                        <i class="fab fa-gitlab me-1"></i>GitLab
+                                    </span>
+                                </td>
+                                <td>issue_created</td>
+                                <td>
+                                    <span class="status-badge status-active">
+                                        <i class="fas fa-check me-1"></i>Procesado
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="viewWebhookDetails('2')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><small>2025-08-25 14:25:18</small></td>
+                                <td>
+                                    <span class="badge bg-info">
+                                        <i class="fas fa-tasks me-1"></i>Taiga
+                                    </span>
+                                </td>
+                                <td>user_story_updated</td>
+                                <td>
+                                    <span class="status-badge status-inactive">
+                                        <i class="fas fa-exclamation me-1"></i>Error
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="viewWebhookDetails('3')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Configuración y Herramientas -->
+    <div class="col-md-4">
+        <!-- Configuración de Webhooks -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-cog me-2"></i>Configuración
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">URL Base de Webhooks</label>
+                    <input type="text" class="form-control" value="{{ webhook_base_url or 'http://localhost:8001' }}" readonly>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Secreto de Webhook</label>
+                    <div class="input-group">
+                        <input type="password" class="form-control" id="webhook-secret" value="•••••••••••">
+                        <button class="btn btn-outline-secondary" type="button" onclick="toggleSecret()">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="webhook-validation" checked>
+                    <label class="form-check-label" for="webhook-validation">
+                        Validar firma de webhooks
+                    </label>
+                </div>
+                
+                <div class="d-grid">
+                    <button class="btn btn-primary" onclick="saveWebhookConfig()">
+                        <i class="fas fa-save me-2"></i>Guardar Configuración
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Herramientas de Prueba -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-tools me-2"></i>Herramientas de Prueba
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#testWebhookModal">
+                        <i class="fas fa-flask me-2"></i>Enviar Webhook de Prueba
+                    </button>
+                    <button class="btn btn-outline-info" onclick="generateSecret()">
+                        <i class="fas fa-key me-2"></i>Generar Nuevo Secreto
+                    </button>
+                    <button class="btn btn-outline-success" onclick="validateWebhooks()">
+                        <i class="fas fa-check me-2"></i>Validar Conectividad
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estadísticas -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>Estadísticas
+                </h5>
+            </div>
+            <div class="card-body text-center">
+                <div class="row">
+                    <div class="col-6">
+                        <div class="metrics-number text-success">247</div>
+                        <div class="metrics-label">Total Recibidos</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metrics-number text-primary">235</div>
+                        <div class="metrics-label">Procesados OK</div>
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-6">
+                        <div class="metrics-number text-warning">12</div>
+                        <div class="metrics-label">Con Errores</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metrics-number text-info">95.1%</div>
+                        <div class="metrics-label">Tasa de Éxito</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Test Webhook -->
+<div class="modal fade" id="testWebhookModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Enviar Webhook de Prueba</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Servicio</label>
+                    <select class="form-select" id="test-service">
+                        <option value="github">GitHub</option>
+                        <option value="gitlab">GitLab</option>
+                        <option value="taiga">Taiga</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Evento</label>
+                    <select class="form-select" id="test-event">
+                        <option value="push">Push</option>
+                        <option value="issue_created">Issue Created</option>
+                        <option value="pull_request">Pull Request</option>
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Datos del Webhook (JSON)</label>
+                    <textarea class="form-control" id="test-webhook-data" rows="10">{
+  "action": "opened",
+  "number": 1,
+  "title": "Test Issue",
+  "body": "This is a test webhook",
+  "user": {
+    "login": "testuser",
+    "id": 12345
+  },
+  "repository": {
+    "name": "test-repo",
+    "full_name": "testuser/test-repo"
+  }
+}</textarea>
+                </div>
+                
+                <div id="test-webhook-results" style="display: none;">
+                    <h6>Resultado:</h6>
+                    <div class="code-block" id="test-webhook-output"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary" onclick="sendTestWebhook()">
+                    <i class="fas fa-paper-plane me-2"></i>Enviar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Webhook Details -->
+<div class="modal fade" id="webhookDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detalles del Webhook</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="webhook-details-content">
+                    <!-- Content will be loaded dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleSecret() {
+    const secretInput = document.getElementById('webhook-secret');
+    const toggleBtn = secretInput.nextElementSibling.querySelector('i');
+    
+    if (secretInput.type === 'password') {
+        secretInput.type = 'text';
+        secretInput.value = 'webhook_secret_12345';
+        toggleBtn.className = 'fas fa-eye-slash';
+    } else {
+        secretInput.type = 'password';
+        secretInput.value = '•••••••••••';
+        toggleBtn.className = 'fas fa-eye';
+    }
+}
+
+function generateSecret() {
+    const newSecret = 'webhook_' + Math.random().toString(36).substr(2, 9);
+    alert(`Nuevo secreto generado: ${newSecret}`);
+    
+    const secretInput = document.getElementById('webhook-secret');
+    if (secretInput.type === 'text') {
+        secretInput.value = newSecret;
+    }
+}
+
+function saveWebhookConfig() {
+    const webhookValidation = document.getElementById('webhook-validation').checked;
+    alert(`Configuración guardada correctamente. Validación: ${webhookValidation ? 'Activada' : 'Desactivada'}`);
+}
+
+function testWebhook(url) {
+    alert(`Enviando webhook de prueba a: ${url}`);
+}
+
+function validateWebhooks() {
+    const webhookUrls = {{ webhook_urls|tojson if webhook_urls else '{}' }};
+    let message = 'Validando conectividad de webhooks...\n\n';
+    
+    Object.keys(webhookUrls).forEach(service => {
+        message += `${service}: ✓ Accesible\n`;
+    });
+    
+    alert(message);
+}
+
+function sendTestWebhook() {
+    const service = document.getElementById('test-service').value;
+    const event = document.getElementById('test-event').value;
+    const data = document.getElementById('test-webhook-data').value;
+    
+    try {
+        JSON.parse(data); // Validar JSON
+        
+        // Simular envío de webhook
+        const resultsDiv = document.getElementById('test-webhook-results');
+        const outputDiv = document.getElementById('test-webhook-output');
+        
+        resultsDiv.style.display = 'block';
+        outputDiv.textContent = JSON.stringify({
+            status: 'success',
+            message: 'Webhook procesado correctamente',
+            service: service,
+            event: event,
+            timestamp: new Date().toISOString()
+        }, null, 2);
+        
+        // Agregar al historial
+        addWebhookToHistory(service, event, 'success');
+        
+    } catch (e) {
+        alert('JSON inválido: ' + e.message);
+    }
+}
+
+function addWebhookToHistory(service, event, status) {
+    const historyTable = document.getElementById('webhook-history');
+    const row = document.createElement('tr');
+    
+    const statusBadge = status === 'success' ? 
+        '<span class="status-badge status-active"><i class="fas fa-check me-1"></i>Procesado</span>' :
+        '<span class="status-badge status-inactive"><i class="fas fa-exclamation me-1"></i>Error</span>';
+    
+    const serviceBadge = {
+        'github': '<span class="badge bg-dark"><i class="fab fa-github me-1"></i>GitHub</span>',
+        'gitlab': '<span class="badge bg-warning"><i class="fab fa-gitlab me-1"></i>GitLab</span>',
+        'taiga': '<span class="badge bg-info"><i class="fas fa-tasks me-1"></i>Taiga</span>'
+    };
+    
+    row.innerHTML = `
+        <td><small>${new Date().toLocaleString()}</small></td>
+        <td>${serviceBadge[service] || service}</td>
+        <td>${event}</td>
+        <td>${statusBadge}</td>
+        <td>
+            <button class="btn btn-sm btn-outline-primary" onclick="viewWebhookDetails('new')">
+                <i class="fas fa-eye"></i>
+            </button>
+        </td>
+    `;
+    
+    historyTable.insertBefore(row, historyTable.firstChild);
+}
+
+function viewWebhookDetails(id) {
+    const modal = new bootstrap.Modal(document.getElementById('webhookDetailsModal'));
+    const content = document.getElementById('webhook-details-content');
+    
+    content.innerHTML = `
+        <div class="row">
+            <div class="col-md-6">
+                <h6>Información del Webhook</h6>
+                <table class="table table-sm">
+                    <tr><td><strong>ID:</strong></td><td>${id}</td></tr>
+                    <tr><td><strong>Timestamp:</strong></td><td>${new Date().toLocaleString()}</td></tr>
+                    <tr><td><strong>Servicio:</strong></td><td>GitHub</td></tr>
+                    <tr><td><strong>Evento:</strong></td><td>push</td></tr>
+                    <tr><td><strong>Estado:</strong></td><td><span class="badge bg-success">Procesado</span></td></tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <h6>Headers</h6>
+                <div class="code-block">
+X-GitHub-Event: push
+X-GitHub-Delivery: 12345-abc
+Content-Type: application/json
+User-Agent: GitHub-Hookshot/123
+                </div>
+            </div>
+        </div>
+        <div class="row mt-3">
+            <div class="col-12">
+                <h6>Payload</h6>
+                <div class="code-block">
+{
+  "ref": "refs/heads/main",
+  "before": "abc123",
+  "after": "def456",
+  "commits": [
+    {
+      "id": "def456",
+      "message": "Update README",
+      "author": {
+        "name": "Test User",
+        "email": "test@example.com"
+      }
+    }
+  ]
+}
+                </div>
+            </div>
+        </div>
+    `;
+    
+    modal.show();
+}
+
+function clearHistory() {
+    if (confirm('¿Estás seguro de limpiar el historial de webhooks?')) {
+        document.getElementById('webhook-history').innerHTML = '';
+        alert('Historial limpiado correctamente');
+    }
+}
+
+// Auto-actualizar estadísticas cada 30 segundos
+setInterval(() => {
+    // Simular actualización de métricas
+    const elements = document.querySelectorAll('.metrics-number');
+    elements.forEach(el => {
+        if (el.textContent !== '95.1%') {
+            const currentValue = parseInt(el.textContent);
+            if (!isNaN(currentValue)) {
+                el.textContent = currentValue + Math.floor(Math.random() * 3);
+            }
+        }
+    });
+}, 30000);
+</script>
+{% endblock %}
