@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-FlowCraft - Sistema de Automatización Inteligente
+Kiwi - Sistema de Automatización Inteligente
 Punto de entrada principal de la aplicación
 """
 
@@ -20,13 +20,6 @@ import uvicorn
 logger = init_logging()
 
 def main():
-    """Función principal"""
-    logger.info("Starting FlowCraft Engine...")
-    logger.info("=================================")
-    logger.info("FlowCraft - Automatización Inteligente")
-    logger.info("GitLab-Taiga Issue Sync")
-    logger.info("=================================")
-    
     # Configuración del servidor
     host = os.getenv('HOST', 'localhost')
     port = int(os.getenv('PORT', 8000))

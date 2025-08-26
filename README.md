@@ -1,1 +1,415 @@
-# FlowCraft - Sistema de Automatización Visual\n\nFlowCraft es un motor de automatización visual que permite crear flujos de trabajo complejos mediante una interfaz drag-and-drop similar a n8n o Node-RED. El sistema incluye conectores para servicios como GitHub, GitLab, Taiga y JSONPlaceholder, así como una interfaz web completa para gestión y monitoreo.\n\n## Características Principales\n\n- **Editor Visual**: Interfaz drag-and-drop con conexiones visuales tipo base de datos\n- **Sistema de Nodos**: Triggers, acciones, condiciones y transformaciones\n- **Conectores Múltiples**: GitHub, GitLab, Taiga, JSONPlaceholder y Demo\n- **Interfaz Web Completa**: Dashboard, editor, monitor, webhooks y configuración\n- **Diseño Responsive**: Optimizado para dispositivos móviles y desktop\n- **API REST Completa**: FastAPI con documentación automática\n- **Sistema de Monitoreo**: Métricas en tiempo real y logs integrados\n- **Gestión de Webhooks**: URLs automáticas y herramientas de prueba\n\n## Arquitectura del Sistema\n\n### Estructura del Proyecto\n\n```\nKS2N8N/\n├── main.py                     # Punto de entrada principal del servidor\n├── requirements.txt            # Dependencias del proyecto\n├── workflow_config.json        # Configuración de workflows y servicios\n├── logs/                       # Directorio de logs del sistema\n│   ├── workflow_engine_*.log   # Logs diarios del motor de workflows\n├── src/                        # Código fuente principal\n│   ├── api/                    # Capa de API REST\n│   │   ├── main.py            # Servidor FastAPI con endpoints principales\n│   │   ├── monitoring.py      # Endpoints de monitoreo y métricas\n│   │   └── webhooks.py        # Manejadores de webhooks\n│   ├── connectors/             # Conectores para servicios externos\n│   │   ├── base_connector.py  # Clase base para conectores\n│   │   ├── demo_connector.py  # Conector de demostración\n│   │   ├── github_connector.py    # Conector para GitHub API\n│   │   ├── gitlab_connector.py    # Conector para GitLab API\n│   │   ├── jsonplaceholder_connector.py # Conector para JSONPlaceholder\n│   │   └── taiga_connector.py     # Conector para Taiga API\n│   ├── core/                   # Núcleo del motor de workflows\n│   │   ├── base_connector.py  # Interfaz base para conectores\n│   │   └── workflow_engine.py # Motor principal de ejecución\n│   ├── models/                 # Modelos de datos\n│   │   └── config.py          # Modelos de configuración\n│   ├── utils/                  # Utilidades del sistema\n│   │   ├── exceptions.py      # Excepciones personalizadas\n│   │   └── logging.py         # Configuración de logging\n│   ├── web/                    # Interfaz web\n│   │   ├── routes.py          # Rutas web y renderizado de templates\n│   │   └── templates/         # Templates HTML\n│   │       ├── base.html      # Template base con diseño responsive\n│   │       ├── dashboard.html # Página principal del dashboard\n│   │       ├── workflows.html # Lista de automatizaciones\n│   │       ├── workflow_editor.html # Editor visual con conexiones\n│   │       ├── workflow_detail.html # Detalle de automatización\n│   │       ├── config.html    # Configuración de servicios\n│   │       ├── monitor.html   # Monitoreo en tiempo real\n│   │       ├── webhooks.html  # Gestión de webhooks\n│   │       └── api_management.html # Gestión de APIs\n│   └── workflows/              # Workflows específicos\n│       └── issue_sync.py      # Sincronización de issues GitLab-Taiga\n```\n\n## Componentes Principales\n\n### 1. Motor de Workflows (workflow_engine.py)\n\nEl núcleo del sistema que gestiona la ejecución de automatizaciones:\n\n**Clases principales:**\n- `WorkflowEngine`: Motor principal que coordina la ejecución\n- `Workflow`: Representa un flujo de trabajo completo\n- `Node`: Nodo individual dentro de un workflow\n- `NodeType`: Enumeración de tipos de nodos (TRIGGER, ACTION, CONDITION, TRANSFORM)\n- `WorkflowData`: Contenedor de datos que fluye entre nodos\n\n**Funcionalidades:**\n- Creación y gestión de workflows\n- Ejecución de nodos en secuencia\n- Manejo de conexiones entre nodos\n- Registro y gestión de conectores\n- Sistema de logging integrado\n\n### 2. Sistema de Conectores\n\n#### Conector Base (base_connector.py)\n```python\nclass BaseConnector(ABC):\n    @abstractmethod\n    async def test_connection(self) -> bool\n    \n    @abstractmethod\n    async def execute_action(self, parameters: Dict[str, Any], data: WorkflowData) -> Dict[str, Any]\n    \n    @abstractmethod\n    async def evaluate_condition(self, parameters: Dict[str, Any], data: WorkflowData) -> bool\n    \n    @abstractmethod\n    async def transform_data(self, parameters: Dict[str, Any], data: WorkflowData) -> WorkflowData\n```\n\n#### Conectores Implementados\n\n**DemoConnector**: Conector de demostración que simula operaciones sin conexiones externas.\n- Genera datos de prueba\n- Simula condiciones y transformaciones\n- Útil para testing y demostración\n\n**JSONPlaceholderConnector**: Conector para la API pública JSONPlaceholder.\n- Operaciones CRUD sobre posts, usuarios, comentarios\n- Implementa paginación y filtrado\n- Manejo de errores HTTP\n\n**GitHubConnector**: Conector para la API pública de GitHub.\n- Obtención de repositorios y usuarios\n- Búsqueda de repositorios\n- Información de issues (solo lectura)\n\n**GitLabConnector**: Conector para GitLab API (requiere token).\n- Gestión completa de issues\n- Webhooks para eventos en tiempo real\n- Operaciones de repositorio\n\n**TaigaConnector**: Conector para Taiga API (requiere autenticación).\n- Gestión de user stories e issues\n- Sincronización bidireccional\n- Webhooks para cambios de estado\n\n### 3. API REST (api/main.py)\n\nServidor FastAPI con endpoints completos:\n\n**Endpoints principales:**\n- `GET /api/health` - Estado del sistema\n- `GET /api/info` - Información de la API\n- `GET /api/workflows` - Lista de workflows\n- `POST /api/workflows` - Crear workflow\n- `POST /api/workflows/execute` - Ejecutar workflow\n- `GET /api/automations` - Lista de automatizaciones (alias de workflows)\n- `GET /api/connectors` - Lista de conectores disponibles\n\n**Características:**\n- Modelos de respuesta Pydantic para todas las operaciones\n- Documentación automática con OpenAPI/Swagger\n- Manejo de errores estandarizado\n- CORS habilitado para desarrollo\n- Logging detallado de todas las operaciones\n\n### 4. Interfaz Web\n\n#### Editor Visual (workflow_editor.html)\n\nEditor drag-and-drop con sistema de conexiones visuales:\n\n**Funcionalidades:**\n- Paleta de componentes organizada por tipo\n- Canvas con grid de fondo para posicionamiento\n- Sistema de conexiones tipo Bézier entre nodos\n- Puntos de conexión diferenciados (entrada/salida)\n- Panel de propiedades dinámico\n- Validación de workflows antes del guardado\n\n**JavaScript principal:**\n```javascript\n// Variables globales para gestión del editor\nlet nodes = [];              // Array de nodos en el canvas\nlet connections = [];        // Array de conexiones entre nodos\nlet selectedNode = null;     // Nodo actualmente seleccionado\nlet isConnecting = false;    // Estado de creación de conexión\nlet connectionStart = null;  // Punto de inicio de conexión\n```\n\n**Funciones clave:**\n- `createNode()`: Crea un nuevo nodo en el canvas\n- `renderNode()`: Renderiza un nodo con sus puntos de conexión\n- `handleConnectionPoint()`: Gestiona la creación de conexiones\n- `updateConnections()`: Actualiza posiciones de conexiones al mover nodos\n- `saveWorkflow()`: Valida y guarda el workflow\n\n#### Diseño Responsive\n\nSistema completo de breakpoints para adaptación móvil:\n\n```css\n/* Breakpoints principales */\n@media (max-width: 576px)  { /* Móvil */ }\n@media (max-width: 768px)  { /* Móvil grande */ }\n@media (max-width: 992px)  { /* Tablet */ }\n@media (max-width: 1200px) { /* Desktop */ }\n```\n\n**Adaptaciones móviles:**\n- Sidebar colapsible con overlay\n- Botón hamburguesa para navegación\n- Componentes redimensionados\n- Puntos de conexión más grandes\n- Reorganización de layouts\n\n### 5. Sistema de Monitoreo\n\n#### Monitor en Tiempo Real (monitor.html)\n\n**Métricas del sistema:**\n- Número de automatizaciones activas\n- Estado de servicios conectados\n- Métricas de rendimiento (tiempo de respuesta, uptime, memoria)\n- Logs del sistema en tiempo real\n- Gráficos de ejecuciones por minuto\n\n**JavaScript para tiempo real:**\n```javascript\nfunction startRealTimeUpdates() {\n    setInterval(() => {\n        updateMetricsChart();\n        updateSystemLogs();\n    }, 30000); // Actualización cada 30 segundos\n}\n```\n\n#### Gestión de Webhooks (webhooks.html)\n\n**Funcionalidades:**\n- URLs de webhook para cada servicio\n- Historial de webhooks recibidos\n- Configuración de secretos y validación\n- Herramientas de prueba integradas\n- Estadísticas de procesamiento\n\n### 6. Configuración del Sistema\n\n#### Archivo de Configuración (workflow_config.json)\n\n```json\n{\n  \"services\": {\n    \"github\": {\n      \"type\": \"github\",\n      \"config\": {\"token\": \"optional\"}\n    },\n    \"jsonplaceholder\": {\n      \"type\": \"jsonplaceholder\",\n      \"config\": {\"base_url\": \"https://jsonplaceholder.typicode.com\"}\n    }\n  },\n  \"workflows\": [],\n  \"sync_pairs\": [],\n  \"webhook_secret\": \"default_webhook_secret\",\n  \"webhook_base_url\": \"http://localhost:8000\"\n}\n```\n\n## Instalación y Configuración\n\n### Requisitos\n- Python 3.8+\n- FastAPI\n- Jinja2\n- aiohttp\n- pydantic\n\n### Instalación\n```bash\n# Clonar repositorio\ngit clone <repository_url>\ncd KS2N8N\n\n# Instalar dependencias\npip install -r requirements.txt\n\n# Ejecutar servidor\npython main.py\n```\n\n### Configuración de Servicios\n\n**Mediante interfaz web:**\n1. Acceder a http://localhost:8000/config\n2. Seleccionar servicio a configurar\n3. Introducir credenciales necesarias\n4. Guardar configuración\n\n**Mediante API:**\n```bash\ncurl -X POST \"http://localhost:8000/api/config/services\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"name\": \"github\",\n    \"type\": \"github\", \n    \"config\": {\"token\": \"tu_token_aqui\"}\n  }'\n```\n\n## Uso del Sistema\n\n### Crear una Automatización\n\n1. **Acceder al editor visual:** http://localhost:8000/editor\n2. **Arrastar componentes** desde la paleta al canvas\n3. **Crear conexiones** haciendo click en puntos de salida (azul) y entrada (verde)\n4. **Configurar propiedades** seleccionando cada nodo\n5. **Guardar y probar** el workflow\n\n### Tipos de Nodos\n\n**Triggers (Disparadores):**\n- Webhook Trigger: Responde a eventos HTTP\n- Demo Trigger: Genera datos de prueba\n\n**Actions (Acciones):**\n- GitHub API: Operaciones con repositorios\n- JSONPlaceholder: Operaciones CRUD de prueba\n- Demo Action: Acciones simuladas\n\n**Conditions (Condiciones):**\n- Evaluación de expresiones\n- Validación de datos\n- Control de flujo\n\n**Transforms (Transformaciones):**\n- Mapeo de datos entre formatos\n- Filtrado de información\n- Enriquecimiento de datos\n\n### Monitoreo y Debugging\n\n**Logs del sistema:**\n- Ubicación: `logs/workflow_engine_YYYYMMDD.log`\n- Nivel configurable desde INFO hasta DEBUG\n- Rotación automática diaria\n\n**Monitor web:** http://localhost:8000/monitor\n- Métricas en tiempo real\n- Estado de servicios\n- Historial de ejecuciones\n- Logs del sistema integrados\n\n## Guía de Desarrollo\n\n### Crear un Nuevo Conector\n\n1. **Crear archivo del conector:**\n```python\n# src/connectors/mi_servicio_connector.py\nfrom .base_connector import BaseConnector\n\nclass MiServicioConnector(BaseConnector):\n    def __init__(self, **config):\n        self.config = config\n        # Inicializar cliente API\n    \n    async def test_connection(self) -> bool:\n        # Implementar prueba de conectividad\n        pass\n    \n    async def execute_action(self, parameters, data):\n        # Implementar acciones del servicio\n        pass\n    \n    async def evaluate_condition(self, parameters, data):\n        # Implementar evaluaciones condicionales\n        pass\n    \n    async def transform_data(self, parameters, data):\n        # Implementar transformaciones de datos\n        pass\n```\n\n2. **Registrar el conector:**\n```python\n# En workflow_engine.py o donde corresponda\nworkflow_engine.register_connector('mi_servicio', MiServicioConnector)\n```\n\n3. **Añadir a la paleta del editor:**\n```html\n<!-- En workflow_editor.html -->\n<div class=\"node-type action\" data-type=\"action\" data-connector=\"mi_servicio\">\n    <i class=\"fas fa-icon me-2\"></i>\n    Mi Servicio\n</div>\n```\n\n### Añadir Nueva Página Web\n\n1. **Crear template HTML:**\n```html\n<!-- src/web/templates/mi_pagina.html -->\n{% extends \"base.html\" %}\n\n{% block title %}Mi Página - FlowCraft{% endblock %}\n{% block page_title %}Mi Página{% endblock %}\n{% block page_subtitle %}Descripción de la página{% endblock %}\n\n{% block content %}\n<!-- Contenido específico -->\n{% endblock %}\n```\n\n2. **Añadir ruta:**\n```python\n# En src/web/routes.py\n@app.get(\"/mi-pagina\")\nasync def mi_pagina_route(request: Request):\n    return templates.TemplateResponse(\"mi_pagina.html\", {\"request\": request})\n```\n\n3. **Actualizar navegación:**\n```html\n<!-- En base.html -->\n<a class=\"nav-link\" href=\"/mi-pagina\">\n    <i class=\"fas fa-icon me-2\"></i>\n    Mi Página\n</a>\n```\n\n### Personalizar Estilos\n\n**Variables CSS globales:**\n```css\n:root {\n    --primary-color: #6366f1;    /* Color principal */\n    --secondary-color: #8b5cf6;  /* Color secundario */\n    --success-color: #10b981;    /* Color de éxito */\n    --warning-color: #f59e0b;    /* Color de advertencia */\n    --danger-color: #ef4444;     /* Color de peligro */\n    --dark-color: #374151;       /* Color oscuro */\n}\n```\n\n**Clases de nodos:**\n```css\n.node-trigger { /* Nodos disparador - verde */ }\n.node-action { /* Nodos de acción - azul */ }\n.node-condition { /* Nodos condicionales - amarillo */ }\n.node-transform { /* Nodos de transformación - info */ }\n```\n\n## Extensibilidad\n\nEl sistema está diseñado para ser completamente extensible:\n\n1. **Conectores:** Fácil adición de nuevos servicios\n2. **Tipos de nodos:** Extensibles mediante herencia\n3. **Interfaz web:** Templates modulares y reutilizables\n4. **API:** Endpoints RESTful estándar\n5. **Configuración:** JSON flexible y dinámico\n\n## Seguridad\n\n- Validación de entrada en todos los endpoints\n- Sanitización de datos en templates\n- Manejo seguro de credenciales\n- CORS configurado para desarrollo\n- Logging de todas las operaciones críticas\n\nFlowCraft proporciona una base sólida para automatización de procesos con una interfaz intuitiva y arquitectura extensible."
+# Kiwi - Sistema de Automatización Visual
+
+🥝
+
+**Kiwi** es un motor de automatización visual moderno que permite crear flujos de trabajo complejos mediante una interfaz drag-and-drop intuitiva, similar a n8n o Node-RED. Con conectores para múltiples servicios y una interfaz web completa, Kiwi facilita la automatización de procesos empresariales sin necesidad de programación.
+
+## 🚀 ¿Qué es Kiwi?
+
+Kiwi es una plataforma de automatización que permite:
+- **Conectar diferentes servicios** (GitHub, GitLab, Taiga, APIs REST)
+- **Crear flujos de trabajo visuales** con nodos drag-and-drop
+- **Automatizar procesos** entre sistemas diversos
+- **Monitorear ejecuciones** en tiempo real
+- **Gestionar webhooks** automáticamente
+
+## ✨ Características Principales
+
+### 🎨 Editor Visual Intuitivo
+- **Interfaz drag-and-drop** con conexiones visuales
+- **Paleta de componentes** organizada por categorías
+- **Sistema de nodos**: Triggers, Acciones, Condiciones y Transformaciones
+- **Validación en tiempo real** de flujos de trabajo
+- **Vista previa de ejecución** paso a paso
+
+### 🔗 Conectores Integrados
+- **GitHub**: Repositorios, issues, pull requests
+- **GitLab**: Proyectos, issues, merge requests, webhooks
+- **Taiga**: User stories, tasks, sincronización bidireccional
+- **JSONPlaceholder**: API de pruebas para desarrollo
+- **Demo**: Conector de demostración para testing
+
+### 🌐 Interfaz Web Completa
+- **Dashboard responsivo** con métricas en tiempo real
+- **Editor visual** optimizado para desktop y móvil
+- **Sistema de monitoreo** con logs y estadísticas
+- **Gestión de webhooks** automatizada
+- **Configuración de servicios** mediante interfaz web
+
+### 📊 Monitoreo y Analytics
+- **Métricas en tiempo real** de ejecuciones
+- **Logs detallados** con rotación automática
+- **Estado de servicios** conectados
+- **Historial de webhooks** recibidos
+- **Alertas y notificaciones** configurables
+
+## 🛠️ Instalación
+
+### Requisitos Previos
+- **Python 3.8+**
+- **pip** (gestor de paquetes de Python)
+- **Git** (para clonar el repositorio)
+
+### Instalación Rápida
+
+```bash
+# 1. Clonar el repositorio
+git clone https://github.com/tu-usuario/kiwi-automation.git
+cd kiwi-automation
+
+# 2. Crear entorno virtual (recomendado)
+python -m venv venv
+
+# Activar entorno virtual
+# En Windows:
+venv\Scripts\activate
+# En macOS/Linux:
+source venv/bin/activate
+
+# 3. Instalar dependencias
+pip install -r requirements.txt
+
+# 4. Ejecutar el servidor
+python main.py
+```
+
+### Instalación con Docker
+
+```bash
+# Construir imagen
+docker build -t kiwi-automation .
+
+# Ejecutar contenedor
+docker run -p 8000:8000 -v $(pwd)/logs:/app/logs kiwi-automation
+```
+
+## 🚀 Inicio Rápido
+
+### 1. Acceder a la Interfaz Web
+Abrir navegador en: **http://localhost:8000**
+
+### 2. Configurar tu Primer Servicio
+
+**Opción A: Mediante Interfaz Web**
+1. Ir a **Configuración** → **Servicios**
+2. Hacer clic en **"Agregar Servicio"**
+3. Seleccionar tipo de servicio (GitHub, GitLab, etc.)
+4. Introducir credenciales necesarias
+5. Guardar configuración
+
+**Opción B: Mediante API**
+```bash
+curl -X POST "http://localhost:8000/api/config/services" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "mi-github",
+    "type": "github",
+    "url": "https://api.github.com",
+    "config": {
+      "token": "tu_token_personal_aqui"
+    }
+  }'
+```
+
+### 3. Crear tu Primera Automatización
+
+1. **Acceder al Editor**: http://localhost:8000/editor
+2. **Arrastar nodos** desde la paleta lateral
+3. **Conectar nodos** haciendo clic en puntos de conexión
+4. **Configurar propiedades** de cada nodo
+5. **Guardar** y **ejecutar** el flujo
+
+### 4. Monitorear Ejecuciones
+Visitar: http://localhost:8000/monitor para ver métricas en tiempo real.
+
+## 📁 Estructura del Proyecto
+
+```
+kiwi-automation/
+├── main.py                      # 🎯 Punto de entrada principal
+├── requirements.txt             # 📦 Dependencias Python
+├── workflow_config.json         # ⚙️ Configuración de servicios
+├── Dockerfile                   # 🐳 Configuración Docker
+├── logs/                        # 📋 Logs del sistema
+│   └── workflow_engine_*.log   # Logs diarios rotatorios
+├── src/                         # 💻 Código fuente
+│   ├── api/                     # 🌐 API REST
+│   │   ├── main.py             # Servidor FastAPI
+│   │   ├── monitoring.py       # Endpoints de monitoreo
+│   │   └── webhooks.py         # Gestión de webhooks
+│   ├── connectors/              # 🔗 Conectores de servicios
+│   │   ├── base_connector.py   # Clase base
+│   │   ├── github_connector.py # Conector GitHub
+│   │   ├── gitlab_connector.py # Conector GitLab
+│   │   ├── taiga_connector.py  # Conector Taiga
+│   │   └── ...                 # Otros conectores
+│   ├── core/                    # 🎛️ Motor de workflows
+│   │   └── workflow_engine.py  # Motor principal
+│   ├── web/                     # 🎨 Interfaz web
+│   │   ├── routes.py           # Rutas web
+│   │   └── templates/          # Templates HTML
+│   │       ├── base.html       # Template base
+│   │       ├── dashboard.html  # Dashboard principal
+│   │       ├── editor.html     # Editor visual
+│   │       └── ...            # Otras páginas
+│   └── utils/                   # 🛠️ Utilidades
+│       ├── logging.py          # Configuración de logs
+│       └── exceptions.py       # Excepciones personalizadas
+└── tests/                       # 🧪 Tests unitarios
+    └── ...
+```
+
+## 🔧 Configuración Avanzada
+
+### Variables de Entorno
+
+```bash
+# Archivo .env
+HOST=localhost          # Dirección del servidor
+PORT=8000              # Puerto del servidor
+DEBUG=true             # Modo debug
+LOG_LEVEL=INFO         # Nivel de logging
+WEBHOOK_SECRET=mi_secreto_webhook
+```
+
+### Configuración de Servicios
+
+#### GitHub
+```json
+{
+  "name": "github",
+  "type": "github",
+  "config": {
+    "token": "ghp_xxxxxxxxxxxxxxxxxx",
+    "api_url": "https://api.github.com"
+  }
+}
+```
+
+#### GitLab
+```json
+{
+  "name": "gitlab",
+  "type": "gitlab",
+  "config": {
+    "token": "glpat-xxxxxxxxxxxxxxxxxx",
+    "url": "https://gitlab.com",
+    "project_id": "12345"
+  }
+}
+```
+
+#### Taiga
+```json
+{
+  "name": "taiga",
+  "type": "taiga",
+  "config": {
+    "url": "https://api.taiga.io",
+    "username": "tu_usuario",
+    "password": "tu_password",
+    "project_slug": "tu-proyecto"
+  }
+}
+```
+
+## 📖 Guía de Uso
+
+### Tipos de Nodos
+
+#### 🎯 Triggers (Disparadores)
+- **Webhook Trigger**: Inicia flujo cuando recibe HTTP request
+- **Scheduler Trigger**: Ejecuta flujo en horarios programados
+- **Demo Trigger**: Genera datos de prueba
+
+#### ⚡ Actions (Acciones)
+- **GitHub Actions**: Crear issues, comentarios, etc.
+- **GitLab Actions**: Gestionar merge requests, proyectos
+- **Taiga Actions**: Crear/modificar user stories
+- **HTTP Actions**: Realizar llamadas API personalizadas
+
+#### 🤔 Conditions (Condiciones)
+- **Data Filter**: Filtrar datos según criterios
+- **Value Comparison**: Comparar valores numéricos/texto
+- **Existence Check**: Verificar existencia de campos
+
+#### 🔄 Transforms (Transformaciones)
+- **Data Mapping**: Mapear campos entre formatos
+- **Text Processing**: Procesar y formatear texto
+- **JSON Manipulation**: Transformar estructuras JSON
+
+### Ejemplo: Sincronización GitLab-Taiga
+
+1. **Trigger**: Webhook de GitLab al crear issue
+2. **Condition**: Verificar que el issue tenga label "sync"
+3. **Transform**: Mapear campos de GitLab a formato Taiga
+4. **Action**: Crear user story en Taiga
+
+## 🌐 API REST
+
+### Endpoints Principales
+
+```bash
+# Estado del sistema
+GET /api/health
+
+# Información de la API
+GET /api/info
+
+# Listar automatizaciones
+GET /api/automations
+
+# Ejecutar automatización
+POST /api/automations/execute
+{
+  "automation_id": "workflow_123",
+  "data": {"key": "value"}
+}
+
+# Configurar servicio
+POST /api/config/services
+{
+  "name": "mi_servicio",
+  "type": "github",
+  "config": {...}
+}
+```
+
+### Documentación Interactiva
+Acceder a: **http://localhost:8000/docs** para ver documentación Swagger completa.
+
+## 🧪 Testing
+
+```bash
+# Ejecutar tests
+python -m pytest tests/
+
+# Tests con cobertura
+python -m pytest tests/ --cov=src --cov-report=html
+
+# Test específico
+python -m pytest tests/test_workflow_engine.py
+```
+
+## 🐛 Debugging y Logs
+
+### Configuración de Logs
+```python
+# utils/logging.py
+LOG_LEVELS = {
+    'DEBUG': logging.DEBUG,
+    'INFO': logging.INFO,
+    'WARNING': logging.WARNING,
+    'ERROR': logging.ERROR
+}
+```
+
+### Ubicación de Logs
+- **Logs principales**: `logs/workflow_engine_YYYYMMDD.log`
+- **Logs de API**: `logs/api_YYYYMMDD.log`
+- **Logs de webhooks**: `logs/webhooks_YYYYMMDD.log`
+
+### Monitor Web
+- **URL**: http://localhost:8000/monitor
+- **Características**:
+  - Métricas en tiempo real
+  - Logs del sistema integrados
+  - Estado de servicios conectados
+  - Gráficos de rendimiento
+
+## 🔒 Seguridad
+
+### Mejores Prácticas
+- **Variables de entorno** para credenciales sensibles
+- **Validación de entrada** en todos los endpoints
+- **Sanitización de datos** en templates
+- **Logging de operaciones** críticas
+- **Webhooks con secretos** para verificación
+
+### Configuración CORS
+```python
+# Para producción, especificar dominios exactos
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://tu-dominio.com"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["*"],
+)
+```
+
+## 🔧 Desarrollo y Extensión
+
+### Crear Nuevo Conector
+
+```python
+# src/connectors/mi_conector.py
+from .base_connector import BaseConnector
+
+class MiConnector(BaseConnector):
+    def __init__(self, **config):
+        self.api_key = config.get('api_key')
+        self.base_url = config.get('base_url')
+    
+    async def test_connection(self) -> bool:
+        # Implementar test de conectividad
+        return True
+    
+    async def execute_action(self, parameters, data):
+        # Implementar lógica de acción
+        return {"status": "success"}
+```
+
+### Registrar Conector
+```python
+# En src/api/main.py
+from .connectors.mi_conector import MiConnector
+
+workflow_engine.register_connector('mi_conector', MiConnector)
+```
+
+## 🤝 Contribuir
+
+### Cómo Contribuir
+1. **Fork** el repositorio
+2. Crear **rama feature**: `git checkout -b feature/mi-funcionalidad`
+3. **Commit** cambios: `git commit -am 'Añadir mi funcionalidad'`
+4. **Push** a la rama: `git push origin feature/mi-funcionalidad`
+5. Crear **Pull Request**
+
+### Estilo de Código
+- Seguir **PEP 8** para Python
+- **Documentar funciones** con docstrings
+- **Tests unitarios** para nuevas funcionalidades
+- **Commits descriptivos** en español
+
+## 📄 Licencia
+
+Este proyecto está bajo la Licencia MIT. Ver archivo [LICENSE](LICENSE) para más detalles.
+
+## 🆘 Soporte
+
+### Documentación
+- **Wiki**: [GitHub Wiki](https://github.com/tu-usuario/kiwi-automation/wiki)
+- **API Docs**: http://localhost:8000/docs (cuando ejecutes el servidor)
+
+### Comunidad
+- **Issues**: [GitHub Issues](https://github.com/tu-usuario/kiwi-automation/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/tu-usuario/kiwi-automation/discussions)
+
+### FAQ
+
+**P: ¿Cómo cambio el puerto del servidor?**
+R: Usar variable de entorno `PORT=9000` o modificar `main.py`
+
+**P: ¿Puedo usar Kiwi en producción?**
+R: Sí, pero asegúrate de configurar CORS, variables de entorno y HTTPS adecuadamente.
+
+**P: ¿Cómo añado un nuevo servicio?**
+R: Crear un conector siguiendo la guía de desarrollo y registrarlo en el motor.
+
+---
+
+**🥝 Kiwi - Automatización Visual Simplificada**
+
+*Hecho con ❤️ para la comunidad de automatización*

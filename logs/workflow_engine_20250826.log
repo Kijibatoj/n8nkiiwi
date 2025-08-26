@@ -1,0 +1,100 @@
+2025-08-26 10:27:08 | src.utils.logging | [32mINFO[0m | Logging system initialized
+2025-08-26 10:27:08 | src.utils.logging | [32mINFO[0m | Log level: DEBUG
+2025-08-26 10:27:08 | src.utils.logging | [32mINFO[0m | Log file: logs\workflow_engine_20250826.log
+2025-08-26 10:27:08 | root | [32mINFO[0m | Starting FlowCraft Engine...
+2025-08-26 10:27:08 | root | [32mINFO[0m | =================================
+2025-08-26 10:27:08 | root | [32mINFO[0m | FlowCraft - Automatización Inteligente
+2025-08-26 10:27:08 | root | [32mINFO[0m | GitLab-Taiga Issue Sync
+2025-08-26 10:27:08 | root | [32mINFO[0m | =================================
+2025-08-26 10:27:08 | root | [32mINFO[0m | Server will start on localhost:8000
+2025-08-26 10:27:08 | root | [32mINFO[0m | Debug mode: True
+2025-08-26 10:27:09 | src.utils.logging | [32mINFO[0m | Logging system initialized
+2025-08-26 10:27:09 | src.utils.logging | [32mINFO[0m | Log level: DEBUG
+2025-08-26 10:27:09 | src.utils.logging | [32mINFO[0m | Log file: logs\workflow_engine_20250826.log
+2025-08-26 10:27:09 | asyncio | [36mDEBUG[0m | Using selector: SelectSelector
+2025-08-26 10:27:09 | src.core.workflow_engine | [32mINFO[0m | Registered connector: demo
+2025-08-26 10:27:09 | src.core.workflow_engine | [32mINFO[0m | Registered connector: jsonplaceholder
+2025-08-26 10:27:09 | src.core.workflow_engine | [32mINFO[0m | Registered connector: github
+2025-08-26 10:27:09 | src.core.workflow_engine | [32mINFO[0m | Registered connector: gitlab
+2025-08-26 10:27:09 | src.core.workflow_engine | [32mINFO[0m | Registered connector: taiga
+2025-08-26 10:27:09 | src.api.main | [32mINFO[0m | All connectors registered successfully
+2025-08-26 10:27:09 | src.api.main | [33mWARNING[0m | Failed to load config file: 1 validation error for SystemConfig
+__root__
+  Expecting value: line 1 column 1 (char 0) [type=value_error.jsondecode, input_value='', input_type=str]
+2025-08-26 10:27:09 | src.api.webhooks | [32mINFO[0m | Webhook routes created successfully
+2025-08-26 10:27:09 | src.api.monitoring | [32mINFO[0m | Monitoring routes added successfully
+2025-08-26 10:27:09 | src.api.main | [32mINFO[0m | FlowCraft API started successfully
+2025-08-26 10:27:54 | src.api.main | [31mERROR[0m | Failed to save configuration: `dumps_kwargs` keyword arguments are no longer supported.
+2025-08-26 10:27:55 | src.utils.logging | [32mINFO[0m | Logging system initialized
+2025-08-26 10:27:55 | src.utils.logging | [32mINFO[0m | Log level: DEBUG
+2025-08-26 10:27:55 | src.utils.logging | [32mINFO[0m | Log file: logs\workflow_engine_20250826.log
+2025-08-26 10:27:55 | asyncio | [36mDEBUG[0m | Using selector: SelectSelector
+2025-08-26 10:27:55 | src.core.workflow_engine | [32mINFO[0m | Registered connector: demo
+2025-08-26 10:27:55 | src.core.workflow_engine | [32mINFO[0m | Registered connector: jsonplaceholder
+2025-08-26 10:27:55 | src.core.workflow_engine | [32mINFO[0m | Registered connector: github
+2025-08-26 10:27:55 | src.core.workflow_engine | [32mINFO[0m | Registered connector: gitlab
+2025-08-26 10:27:55 | src.core.workflow_engine | [32mINFO[0m | Registered connector: taiga
+2025-08-26 10:27:55 | src.api.main | [32mINFO[0m | All connectors registered successfully
+2025-08-26 10:27:55 | src.api.main | [33mWARNING[0m | Failed to load config file: 1 validation error for SystemConfig
+__root__
+  Expecting value: line 1 column 1 (char 0) [type=value_error.jsondecode, input_value='', input_type=str]
+2025-08-26 10:27:55 | src.api.webhooks | [32mINFO[0m | Webhook routes created successfully
+2025-08-26 10:27:55 | src.api.monitoring | [32mINFO[0m | Monitoring routes added successfully
+2025-08-26 10:27:55 | src.api.main | [32mINFO[0m | FlowCraft API started successfully
+2025-08-26 10:35:32 | src.api.main | [31mERROR[0m | Failed to save configuration: `dumps_kwargs` keyword arguments are no longer supported.
+2025-08-26 10:35:33 | src.utils.logging | [32mINFO[0m | Logging system initialized
+2025-08-26 10:35:33 | src.utils.logging | [32mINFO[0m | Log level: DEBUG
+2025-08-26 10:35:33 | src.utils.logging | [32mINFO[0m | Log file: logs\workflow_engine_20250826.log
+2025-08-26 10:35:33 | asyncio | [36mDEBUG[0m | Using selector: SelectSelector
+2025-08-26 10:35:33 | src.core.workflow_engine | [32mINFO[0m | Registered connector: demo
+2025-08-26 10:35:33 | src.core.workflow_engine | [32mINFO[0m | Registered connector: jsonplaceholder
+2025-08-26 10:35:33 | src.core.workflow_engine | [32mINFO[0m | Registered connector: github
+2025-08-26 10:35:33 | src.core.workflow_engine | [32mINFO[0m | Registered connector: gitlab
+2025-08-26 10:35:33 | src.core.workflow_engine | [32mINFO[0m | Registered connector: taiga
+2025-08-26 10:35:33 | src.api.main | [32mINFO[0m | All connectors registered successfully
+2025-08-26 10:35:33 | src.api.main | [33mWARNING[0m | Failed to load config file: 1 validation error for SystemConfig
+__root__
+  Expecting value: line 1 column 1 (char 0) [type=value_error.jsondecode, input_value='', input_type=str]
+2025-08-26 10:35:33 | src.api.webhooks | [32mINFO[0m | Webhook routes created successfully
+2025-08-26 10:35:33 | src.api.monitoring | [32mINFO[0m | Monitoring routes added successfully
+2025-08-26 10:35:33 | src.api.main | [32mINFO[0m | FlowCraft API started successfully
+2025-08-26 10:35:47 | src.api.main | [31mERROR[0m | Failed to save configuration: `dumps_kwargs` keyword arguments are no longer supported.
+2025-08-26 10:35:49 | src.utils.logging | [32mINFO[0m | Logging system initialized
+2025-08-26 10:35:49 | src.utils.logging | [32mINFO[0m | Log level: DEBUG
+2025-08-26 10:35:49 | src.utils.logging | [32mINFO[0m | Log file: logs\workflow_engine_20250826.log
+2025-08-26 10:35:49 | asyncio | [36mDEBUG[0m | Using selector: SelectSelector
+2025-08-26 10:35:49 | src.core.workflow_engine | [32mINFO[0m | Registered connector: demo
+2025-08-26 10:35:49 | src.core.workflow_engine | [32mINFO[0m | Registered connector: jsonplaceholder
+2025-08-26 10:35:49 | src.core.workflow_engine | [32mINFO[0m | Registered connector: github
+2025-08-26 10:35:49 | src.core.workflow_engine | [32mINFO[0m | Registered connector: gitlab
+2025-08-26 10:35:49 | src.core.workflow_engine | [32mINFO[0m | Registered connector: taiga
+2025-08-26 10:35:49 | src.api.main | [32mINFO[0m | All connectors registered successfully
+2025-08-26 10:35:49 | src.api.main | [33mWARNING[0m | Failed to load config file: 1 validation error for SystemConfig
+__root__
+  Expecting value: line 1 column 1 (char 0) [type=value_error.jsondecode, input_value='', input_type=str]
+2025-08-26 10:35:49 | src.api.webhooks | [32mINFO[0m | Webhook routes created successfully
+2025-08-26 10:35:49 | src.api.monitoring | [32mINFO[0m | Monitoring routes added successfully
+2025-08-26 10:35:49 | src.api.main | [32mINFO[0m | Kiwi API started successfully
+2025-08-26 10:48:24 | src.api.main | [31mERROR[0m | Failed to save configuration: `dumps_kwargs` keyword arguments are no longer supported.
+2025-08-26 10:48:31 | src.utils.logging | [32mINFO[0m | Logging system initialized
+2025-08-26 10:48:31 | src.utils.logging | [32mINFO[0m | Log level: DEBUG
+2025-08-26 10:48:31 | src.utils.logging | [32mINFO[0m | Log file: logs\workflow_engine_20250826.log
+2025-08-26 10:48:31 | root | [32mINFO[0m | Server will start on localhost:8000
+2025-08-26 10:48:31 | root | [32mINFO[0m | Debug mode: True
+2025-08-26 10:48:32 | src.utils.logging | [32mINFO[0m | Logging system initialized
+2025-08-26 10:48:32 | src.utils.logging | [32mINFO[0m | Log level: DEBUG
+2025-08-26 10:48:32 | src.utils.logging | [32mINFO[0m | Log file: logs\workflow_engine_20250826.log
+2025-08-26 10:48:32 | asyncio | [36mDEBUG[0m | Using selector: SelectSelector
+2025-08-26 10:48:32 | src.core.workflow_engine | [32mINFO[0m | Registered connector: demo
+2025-08-26 10:48:32 | src.core.workflow_engine | [32mINFO[0m | Registered connector: jsonplaceholder
+2025-08-26 10:48:32 | src.core.workflow_engine | [32mINFO[0m | Registered connector: github
+2025-08-26 10:48:32 | src.core.workflow_engine | [32mINFO[0m | Registered connector: gitlab
+2025-08-26 10:48:32 | src.core.workflow_engine | [32mINFO[0m | Registered connector: taiga
+2025-08-26 10:48:32 | src.api.main | [32mINFO[0m | All connectors registered successfully
+2025-08-26 10:48:32 | src.api.main | [33mWARNING[0m | Failed to load config file: 1 validation error for SystemConfig
+__root__
+  Expecting value: line 1 column 1 (char 0) [type=value_error.jsondecode, input_value='', input_type=str]
+2025-08-26 10:48:32 | src.api.webhooks | [32mINFO[0m | Webhook routes created successfully
+2025-08-26 10:48:32 | src.api.monitoring | [32mINFO[0m | Monitoring routes added successfully
+2025-08-26 10:48:32 | src.api.main | [32mINFO[0m | Kiwi API started successfully
+2025-08-26 11:07:23 | src.api.main | [31mERROR[0m | Failed to save configuration: `dumps_kwargs` keyword arguments are no longer supported.

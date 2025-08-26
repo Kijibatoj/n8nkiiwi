@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 # Crear aplicación FastAPI
 app = FastAPI(
-    title="FlowCraft API",
+    title="Kiwi API",
     description="Sistema de automatización inteligente para sincronización GitLab-Taiga",
     version="2.0.0"
 )
@@ -175,7 +175,7 @@ async def startup_event():
         issue_sync_manager.configure_services(gitlab_config, taiga_config)
         logger.info("Issue sync manager configured successfully")
     
-    logger.info("FlowCraft API started successfully")
+    logger.info("Kiwi API started successfully")
 
 
 @app.on_event("shutdown")
@@ -426,7 +426,7 @@ async def health_check() -> HealthResponse:
 async def get_info() -> InfoResponse:
     """Información del sistema"""
     return InfoResponse(
-        name="FlowCraft API",
+        name="Kiwi API",
         version="2.0.0",
         description="Sistema de automatización inteligente para sincronización GitLab-Taiga",
         endpoints={
