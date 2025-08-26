@@ -4,7 +4,7 @@
 
 **Kiwi** es un motor de automatización visual moderno que permite crear flujos de trabajo complejos mediante una interfaz drag-and-drop intuitiva, similar a n8n o Node-RED. Con conectores para múltiples servicios y una interfaz web completa, Kiwi facilita la automatización de procesos empresariales sin necesidad de programación.
 
-## 🚀 ¿Qué es Kiwi?
+##  ¿Qué es Kiwi?
 
 Kiwi es una plataforma de automatización que permite:
 - **Conectar diferentes servicios** (GitHub, GitLab, Taiga, APIs REST)
@@ -13,37 +13,37 @@ Kiwi es una plataforma de automatización que permite:
 - **Monitorear ejecuciones** en tiempo real
 - **Gestionar webhooks** automáticamente
 
-## ✨ Características Principales
+## Características Principales
 
-### 🎨 Editor Visual Intuitivo
+###  Editor Visual Intuitivo
 - **Interfaz drag-and-drop** con conexiones visuales
 - **Paleta de componentes** organizada por categorías
 - **Sistema de nodos**: Triggers, Acciones, Condiciones y Transformaciones
 - **Validación en tiempo real** de flujos de trabajo
 - **Vista previa de ejecución** paso a paso
 
-### 🔗 Conectores Integrados
+###  Conectores Integrados
 - **GitHub**: Repositorios, issues, pull requests
 - **GitLab**: Proyectos, issues, merge requests, webhooks
 - **Taiga**: User stories, tasks, sincronización bidireccional
 - **JSONPlaceholder**: API de pruebas para desarrollo
 - **Demo**: Conector de demostración para testing
 
-### 🌐 Interfaz Web Completa
+###  Interfaz Web Completa
 - **Dashboard responsivo** con métricas en tiempo real
 - **Editor visual** optimizado para desktop y móvil
 - **Sistema de monitoreo** con logs y estadísticas
 - **Gestión de webhooks** automatizada
 - **Configuración de servicios** mediante interfaz web
 
-### 📊 Monitoreo y Analytics
+###  Monitoreo y Analytics
 - **Métricas en tiempo real** de ejecuciones
 - **Logs detallados** con rotación automática
 - **Estado de servicios** conectados
 - **Historial de webhooks** recibidos
 - **Alertas y notificaciones** configurables
 
-## 🛠️ Instalación
+## Instalación
 
 ### Requisitos Previos
 - **Python 3.8+**
@@ -83,7 +83,7 @@ docker build -t kiwi-automation .
 docker run -p 8000:8000 -v $(pwd)/logs:/app/logs kiwi-automation
 ```
 
-## 🚀 Inicio Rápido
+##  Inicio Rápido
 
 ### 1. Acceder a la Interfaz Web
 Abrir navegador en: **http://localhost:8000**
@@ -126,40 +126,40 @@ Visitar: http://localhost:8000/monitor para ver métricas en tiempo real.
 
 ```
 kiwi-automation/
-├── main.py                      # 🎯 Punto de entrada principal
-├── requirements.txt             # 📦 Dependencias Python
-├── workflow_config.json         # ⚙️ Configuración de servicios
-├── Dockerfile                   # 🐳 Configuración Docker
-├── logs/                        # 📋 Logs del sistema
+├── main.py                      #  Punto de entrada principal
+├── requirements.txt             # Dependencias Python
+├── workflow_config.json         #  Configuración de servicios
+├── Dockerfile                  # Configuración Docker
+├── logs/                       #  Logs del sistema
 │   └── workflow_engine_*.log   # Logs diarios rotatorios
-├── src/                         # 💻 Código fuente
-│   ├── api/                     # 🌐 API REST
+├── src/                        # Código fuente
+│   ├── api/                    #  API REST
 │   │   ├── main.py             # Servidor FastAPI
 │   │   ├── monitoring.py       # Endpoints de monitoreo
 │   │   └── webhooks.py         # Gestión de webhooks
-│   ├── connectors/              # 🔗 Conectores de servicios
+│   ├── connectors/              #  Conectores de servicios
 │   │   ├── base_connector.py   # Clase base
 │   │   ├── github_connector.py # Conector GitHub
 │   │   ├── gitlab_connector.py # Conector GitLab
 │   │   ├── taiga_connector.py  # Conector Taiga
 │   │   └── ...                 # Otros conectores
-│   ├── core/                    # 🎛️ Motor de workflows
+│   ├── core/                    #  Motor de workflows
 │   │   └── workflow_engine.py  # Motor principal
-│   ├── web/                     # 🎨 Interfaz web
+│   ├── web/                     #  Interfaz web
 │   │   ├── routes.py           # Rutas web
 │   │   └── templates/          # Templates HTML
 │   │       ├── base.html       # Template base
 │   │       ├── dashboard.html  # Dashboard principal
 │   │       ├── editor.html     # Editor visual
 │   │       └── ...            # Otras páginas
-│   └── utils/                   # 🛠️ Utilidades
+│   └── utils/                   #  Utilidades
 │       ├── logging.py          # Configuración de logs
 │       └── exceptions.py       # Excepciones personalizadas
-└── tests/                       # 🧪 Tests unitarios
+└── tests/                       #  Tests unitarios
     └── ...
 ```
 
-## 🔧 Configuración Avanzada
+##  Configuración Avanzada
 
 ### Variables de Entorno
 
@@ -213,27 +213,27 @@ WEBHOOK_SECRET=mi_secreto_webhook
 }
 ```
 
-## 📖 Guía de Uso
+##  Guía de Uso
 
 ### Tipos de Nodos
 
-#### 🎯 Triggers (Disparadores)
+####  Triggers (Disparadores)
 - **Webhook Trigger**: Inicia flujo cuando recibe HTTP request
 - **Scheduler Trigger**: Ejecuta flujo en horarios programados
 - **Demo Trigger**: Genera datos de prueba
 
-#### ⚡ Actions (Acciones)
+####  Actions (Acciones)
 - **GitHub Actions**: Crear issues, comentarios, etc.
 - **GitLab Actions**: Gestionar merge requests, proyectos
 - **Taiga Actions**: Crear/modificar user stories
 - **HTTP Actions**: Realizar llamadas API personalizadas
 
-#### 🤔 Conditions (Condiciones)
+####  Conditions (Condiciones)
 - **Data Filter**: Filtrar datos según criterios
 - **Value Comparison**: Comparar valores numéricos/texto
 - **Existence Check**: Verificar existencia de campos
 
-#### 🔄 Transforms (Transformaciones)
+####  Transforms (Transformaciones)
 - **Data Mapping**: Mapear campos entre formatos
 - **Text Processing**: Procesar y formatear texto
 - **JSON Manipulation**: Transformar estructuras JSON
@@ -245,7 +245,7 @@ WEBHOOK_SECRET=mi_secreto_webhook
 3. **Transform**: Mapear campos de GitLab a formato Taiga
 4. **Action**: Crear user story en Taiga
 
-## 🌐 API REST
+##  API REST
 
 ### Endpoints Principales
 
@@ -278,7 +278,7 @@ POST /api/config/services
 ### Documentación Interactiva
 Acceder a: **http://localhost:8000/docs** para ver documentación Swagger completa.
 
-## 🧪 Testing
+##  Testing
 
 ```bash
 # Ejecutar tests
@@ -291,7 +291,7 @@ python -m pytest tests/ --cov=src --cov-report=html
 python -m pytest tests/test_workflow_engine.py
 ```
 
-## 🐛 Debugging y Logs
+##  Debugging y Logs
 
 ### Configuración de Logs
 ```python
@@ -317,7 +317,7 @@ LOG_LEVELS = {
   - Estado de servicios conectados
   - Gráficos de rendimiento
 
-## 🔒 Seguridad
+## Seguridad
 
 ### Mejores Prácticas
 - **Variables de entorno** para credenciales sensibles
@@ -338,7 +338,7 @@ app.add_middleware(
 )
 ```
 
-## 🔧 Desarrollo y Extensión
+##  Desarrollo y Extensión
 
 ### Crear Nuevo Conector
 
@@ -368,7 +368,7 @@ from .connectors.mi_conector import MiConnector
 workflow_engine.register_connector('mi_conector', MiConnector)
 ```
 
-## 🤝 Contribuir
+##  Contribuir
 
 ### Cómo Contribuir
 1. **Fork** el repositorio
@@ -383,11 +383,7 @@ workflow_engine.register_connector('mi_conector', MiConnector)
 - **Tests unitarios** para nuevas funcionalidades
 - **Commits descriptivos** en español
 
-## 📄 Licencia
-
-Este proyecto está bajo la Licencia MIT. Ver archivo [LICENSE](LICENSE) para más detalles.
-
-## 🆘 Soporte
+##  Soporte
 
 ### Documentación
 - **Wiki**: [GitHub Wiki](https://github.com/tu-usuario/kiwi-automation/wiki)
@@ -411,5 +407,3 @@ R: Crear un conector siguiendo la guía de desarrollo y registrarlo en el motor.
 ---
 
 **🥝 Kiwi - Automatización Visual Simplificada**
-
-*Hecho con ❤️ para la comunidad de automatización*
